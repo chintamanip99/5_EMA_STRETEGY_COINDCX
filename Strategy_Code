@@ -8,8 +8,18 @@ import requests
 from typing import Dict, List, Optional, Tuple
 import time
 
-# ==================== CONFIG ====================
-BREAKOUT_ON_CLOSE = False   # False => wick/price based (per your rule)
+# =====================================================================
+# STRATEGY (5-minute candles)
+#  1) Alert : last CLOSED candle GREEN with High < EMA5 (bullish)
+#             last CLOSED candle RED   with Low  > EMA5 (bearish)
+#  2) Entry : LIVE TICK breaks alert High (+ENTRY_BUFFER) / Low (-ENTRY_BUFFER)
+#             during the IMMEDIATE next candle only
+#  3) SL    : alert candle Low (long) / High (short)
+#  4) Target: entry +/- 3 x |entry - SL|   (1:3)
+#  5) Exits : checked on EVERY websocket tick
+#  6) No session / square-off limits - stop with Ctrl+C
+#  7) Fixed order quantity (ORDER_QTY) - no risk-based sizing
+# =====================================================================
 
 # ==================== TIMEFRAME CONFIG ====================
 TIMEFRAME_MINUTES = 1
@@ -20,26 +30,29 @@ _INTERVAL_MAP = {
 }
 COINDCX_INTERVAL = _INTERVAL_MAP.get(TIMEFRAME_MINUTES, f"{TIMEFRAME_MINUTES}m")
 WS_CHANNEL_SUFFIX = COINDCX_INTERVAL
-PAIR = "B-MANTRA_USDT"
+PAIR = "B-CKB_USDT"
 
 # CoinDCX REST candles for this futures pair only accept these intervals
+# (5m is built by resampling 1m candles)
 REST_SUPPORTED_INTERVALS = {"1m": 60_000, "15m": 900_000, "1h": 3_600_000, "1d": 86_400_000}
 REST_INTERVAL = COINDCX_INTERVAL if COINDCX_INTERVAL in REST_SUPPORTED_INTERVALS else "1m"
 REST_INTERVAL_MS = REST_SUPPORTED_INTERVALS[REST_INTERVAL]
+
 
 # ==================== HISTORY FETCH CONFIG ====================
 HISTORY_DAYS = 5
 HISTORY_CANDLES = 1000
 USE_SYNTHETIC_FALLBACK = False
 
-# ==================== RISK / REWARD CONFIG ====================
-RISK_PER_TRADE = 0.01
-REWARD_MULTIPLE = 3.0   # R:R = 1:3
-MAX_LEVERAGE = 5.0
+# ==================== TRADE CONFIG ====================
+ORDER_QTY = 100.0          # fixed quantity per trade (units of the coin)
+ENTRY_BUFFER = 0.05        # price offset above alert High / below alert Low.
+                           # NOTE: in the quote currency (USDT). Set to match
+                           # your pair's price scale (0.0 to disable).
+REWARD_MULTIPLE = 3.0      # R:R = 1:3
 
 # ==================== GLOBAL VARIABLES ====================
 full_data = []
-last_price = 0
 LOOKBACK = 100
 position = None
 alert_candle = None
@@ -47,8 +60,6 @@ candle_counter = 0
 initial_balance = 10000
 current_balance = initial_balance
 pnl = 0
-
-current_candle_ts = None
 last_processed_candle_ts = None
 
 # ==================== CLOSED-CANDLE VERIFICATION ====================
@@ -278,9 +289,9 @@ def calculate_indicators(df: pd.DataFrame) -> pd.DataFrame:
 
 def check_alert_candle(df: pd.DataFrame) -> Tuple[Optional[Dict], Optional[str], Optional[int]]:
     """
-    Alert candle = last COMPLETED candle (index -2).
-    Bullish: green AND High < EMA5 (high strictly below EMA5 — no touching).
-    Bearish: red   AND Low  > EMA5 (low  strictly above EMA5 — no touching).
+    STEP 1 - Alert candle = last COMPLETED candle (index -2).
+    Bullish: green AND High < EMA5 (below the line, high not touching).
+    Bearish: red   AND Low  > EMA5 (above the line, low  not touching).
     """
     if len(df) < 6 or 'ema_5' not in df.columns:
         return None, None, None
@@ -299,28 +310,24 @@ def check_alert_candle(df: pd.DataFrame) -> Tuple[Optional[Dict], Optional[str],
     c = float(last_candle['Close'])
 
     if c > o:
-        kind = 'bullish'
-        if h < ema5:                     # high NOT touching EMA5
+        if h < ema5:
             stored = dict(last_candle)
             stored['ema5_at_alert'] = ema5
             print(f"\n🔎 BULL ACCEPT: O={o:.10f} H={h:.10f} C={c:.10f} "
                   f"EMA5={ema5:.10f} (H < EMA5)")
-            return stored, kind, last_idx
-        else:
-            print(f"\n🚫 BULL REJECTED (touching/above EMA5): H={h:.10f} EMA5={ema5:.10f}")
-            return None, None, None
+            return stored, 'bullish', last_idx
+        print(f"\n🚫 BULL REJECTED (touching/above EMA5): H={h:.10f} EMA5={ema5:.10f}")
+        return None, None, None
 
     elif c < o:
-        kind = 'bearish'
-        if l > ema5:                     # low NOT touching EMA5
+        if l > ema5:
             stored = dict(last_candle)
             stored['ema5_at_alert'] = ema5
             print(f"\n🔎 BEAR ACCEPT: O={o:.10f} L={l:.10f} C={c:.10f} "
                   f"EMA5={ema5:.10f} (L > EMA5)")
-            return stored, kind, last_idx
-        else:
-            print(f"\n🚫 BEAR REJECTED (touching/below EMA5): L={l:.10f} EMA5={ema5:.10f}")
-            return None, None, None
+            return stored, 'bearish', last_idx
+        print(f"\n🚫 BEAR REJECTED (touching/below EMA5): L={l:.10f} EMA5={ema5:.10f}")
+        return None, None, None
 
     return None, None, None
 
@@ -335,11 +342,12 @@ def _resolve_alert_index(df: pd.DataFrame, alert_ts: int) -> Optional[int]:
 def check_breakout_live(df: pd.DataFrame,
                         alert_candle_data: Dict,
                         alert_type: str,
-                        alert_ts: int) -> Tuple[bool, bool, Optional[float]]:
+                        alert_ts: int,
+                        tick_price: float) -> Tuple[bool, bool, Optional[float]]:
     """
-    Breakout must happen on the IMMEDIATELY NEXT candle.
-    Bullish: next candle High > alert High  → long, entry = alert High.
-    Bearish: next candle Low  < alert Low   → short, entry = alert Low.
+    STEP 2 - Breakout on the IMMEDIATELY NEXT candle, decided on the LIVE TICK.
+    Bullish: tick > alert High + ENTRY_BUFFER -> long  (fill = tick price)
+    Bearish: tick < alert Low  - ENTRY_BUFFER -> short (fill = tick price)
     Returns (breakout, invalidated, fill_price).
     """
     alert_idx = _resolve_alert_index(df, alert_ts)
@@ -350,50 +358,30 @@ def check_breakout_live(df: pd.DataFrame,
     if next_idx >= len(df):
         return False, False, None
 
-    next_candle = df.iloc[next_idx]
+    # Only the candle right after the alert counts. If a newer candle exists
+    # beyond it, the window has already passed.
     is_forming = (next_idx == len(df) - 1)
-
-    alert_high = float(alert_candle_data['High'])
-    alert_low  = float(alert_candle_data['Low'])
-
-    if alert_type == 'bullish':
-        live_high  = float(next_candle['High'])
-        live_close = float(next_candle['Close'])
-        if BREAKOUT_ON_CLOSE:
-            breakout = live_close > alert_high
-            fill_price = live_close if breakout else None
-        else:
-            breakout = live_high > alert_high
-            fill_price = alert_high if breakout else None
-    else:
-        live_low   = float(next_candle['Low'])
-        live_close = float(next_candle['Close'])
-        if BREAKOUT_ON_CLOSE:
-            breakout = live_close < alert_low
-            fill_price = live_close if breakout else None
-        else:
-            breakout = live_low < alert_low
-            fill_price = alert_low if breakout else None
-
-    if breakout:
-        return True, False, fill_price
-
-    # If the next candle has closed without a breakout -> invalidate
     if not is_forming:
         return False, True, None
+
+    if alert_type == 'bullish':
+        trigger = float(alert_candle_data['High']) + ENTRY_BUFFER
+        if tick_price > trigger:
+            return True, False, tick_price
+    else:
+        trigger = float(alert_candle_data['Low']) - ENTRY_BUFFER
+        if tick_price < trigger:
+            return True, False, tick_price
 
     return False, False, None
 
 
 def enter_position(alert_candle_data: Dict,
                    alert_type: str,
-                   entry_price: Optional[float] = None,
+                   entry_price: float,
                    entry_candle_ts: Optional[int] = None) -> Optional[Dict]:
-    global current_balance
-
+    """STEP 3/4 - SL = alert candle extreme, TP = entry +/- 3 x risk. Fixed quantity."""
     if alert_type == 'bullish':
-        if entry_price is None:
-            entry_price = alert_candle_data['High']   # breakout level
         stop_loss = alert_candle_data['Low']
         risk = entry_price - stop_loss
         if risk <= 0:
@@ -402,8 +390,6 @@ def enter_position(alert_candle_data: Dict,
         take_profit = entry_price + (REWARD_MULTIPLE * risk)
         pos_type = 'long'
     else:
-        if entry_price is None:
-            entry_price = alert_candle_data['Low']    # breakout level
         stop_loss = alert_candle_data['High']
         risk = stop_loss - entry_price
         if risk <= 0:
@@ -412,22 +398,12 @@ def enter_position(alert_candle_data: Dict,
         take_profit = entry_price - (REWARD_MULTIPLE * risk)
         pos_type = 'short'
 
-    dollar_risk = current_balance * RISK_PER_TRADE
-    size = dollar_risk / risk
-
-    max_size = (current_balance * MAX_LEVERAGE) / entry_price
-    capped = False
-    if size > max_size:
-        size = max_size
-        dollar_risk = size * risk
-        capped = True
-
+    size = float(ORDER_QTY)
     if size <= 0 or not np.isfinite(size):
-        print("⚠️ Computed position size is invalid. Skipping.")
+        print("⚠️ ORDER_QTY invalid. Skipping.")
         return None
 
     reward_per_unit = REWARD_MULTIPLE * risk
-
     new_position = {
         'type': pos_type,
         'entry': float(entry_price),
@@ -435,10 +411,9 @@ def enter_position(alert_candle_data: Dict,
         'tp': float(take_profit),
         'alert_candle': alert_candle_data,
         'entry_time': datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-        'position_size': float(size),
+        'position_size': size,
         'risk_per_unit': float(risk),
         'reward_per_unit': float(reward_per_unit),
-        'dollar_risk': float(dollar_risk),
         'timeframe': f"{TIMEFRAME_MINUTES}m",
         'entry_candle_ts': entry_candle_ts,
     }
@@ -451,16 +426,17 @@ def enter_position(alert_candle_data: Dict,
           f"O={alert_candle_data['Open']:.8f} H={alert_candle_data['High']:.8f} "
           f"L={alert_candle_data['Low']:.8f} C={alert_candle_data['Close']:.8f}")
     print(f"  EMA5@alert={alert_candle_data.get('ema5_at_alert', 0):.8f}")
-    print(f"  Entry (breakout): ${entry_price:.8f}")
+    print(f"  Entry (live tick): ${entry_price:.8f}")
     print(f"  Stop Loss: ${stop_loss:.8f}  (risk/unit: ${risk:.8f})")
     print(f"  Take Profit: ${take_profit:.8f}  (reward/unit: ${reward_per_unit:.8f})")
     print(f"  R:R = 1:{REWARD_MULTIPLE:g}")
-    print(f"  Size: {size:.4f} units  ($$ risk: ${dollar_risk:.2f})"
-          f"{'  [CAPPED by MAX_LEVERAGE]' if capped else ''}")
+    print(f"  Qty: {size:g} units  (max loss ≈ ${risk * size:.4f}, "
+          f"target ≈ ${reward_per_unit * size:.4f})")
     return new_position
 
 
-def manage_position(df: pd.DataFrame, position: Dict, current_price: float) -> Tuple[Dict, bool]:
+def manage_position(position: Dict, tick_price: float) -> Tuple[Optional[Dict], bool]:
+    """STEP 5 - exits checked on EVERY tick against the live price."""
     global current_balance, pnl
     if position is None:
         return None, False
@@ -471,37 +447,20 @@ def manage_position(df: pd.DataFrame, position: Dict, current_price: float) -> T
     take_profit = position['tp']
     size = position.get('position_size', 0.0)
 
-    is_entry_candle = int(df['timestamp'].iloc[-1]) == position.get('entry_candle_ts')
-    if is_entry_candle:
-        candle_high = current_price
-        candle_low = current_price
-    else:
-        candle_high = float(df['High'].iloc[-1])
-        candle_low = float(df['Low'].iloc[-1])
-
-    exit_price = None
     exit_reason = ""
-
     if position_type == 'long':
-        hit_sl = candle_low <= stop_loss
-        hit_tp = candle_high >= take_profit
-        if hit_sl:
-            exit_price = stop_loss
+        if tick_price <= stop_loss:
             exit_reason = "STOP LOSS"
-        elif hit_tp:
-            exit_price = take_profit
+        elif tick_price >= take_profit:
             exit_reason = "TAKE PROFIT"
     else:
-        hit_sl = candle_high >= stop_loss
-        hit_tp = candle_low <= take_profit
-        if hit_sl:
-            exit_price = stop_loss
+        if tick_price >= stop_loss:
             exit_reason = "STOP LOSS"
-        elif hit_tp:
-            exit_price = take_profit
+        elif tick_price <= take_profit:
             exit_reason = "TAKE PROFIT"
 
-    if exit_price is not None:
+    if exit_reason:
+        exit_price = tick_price
         if position_type == 'long':
             pnl_amount = (exit_price - entry_price) * size
         else:
@@ -509,7 +468,7 @@ def manage_position(df: pd.DataFrame, position: Dict, current_price: float) -> T
         current_balance += pnl_amount
         pnl += pnl_amount
         print(f"\n🔴 CLOSED {position_type.upper()} ({exit_reason}):")
-        print(f"  Entry: ${entry_price:.8f} | Exit: ${exit_price:.8f}")
+        print(f"  Entry: ${entry_price:.8f} | Exit (tick): ${exit_price:.8f}")
         print(f"  P&L: ${pnl_amount:.4f} | Balance: ${current_balance:.2f}")
         return None, True
     return position, False
@@ -517,7 +476,7 @@ def manage_position(df: pd.DataFrame, position: Dict, current_price: float) -> T
 
 # ==================== DISPLAY FUNCTIONS ====================
 
-def print_status_line(df: pd.DataFrame, position: Dict, alert_candle: Dict):
+def print_status_line(df: pd.DataFrame, position: Optional[Dict], alert_candle: Optional[Dict]):
     try:
         if len(df) < 2:
             return
@@ -564,53 +523,62 @@ def print_alert_details(df: pd.DataFrame, alert_candle_data: Dict, alert_type: s
     print(f"  EMA5@alert: ${ema5:.8f}")
     if alert_type == 'bullish':
         print(f"  Rule: green candle, High < EMA5 (not touching)")
-        print(f"  → Breakout level: ${alert_candle_data['High']:.8f}")
+        print(f"  → Entry trigger (tick): > ${alert_candle_data['High'] + ENTRY_BUFFER:.8f}")
         print(f"  → Stop Loss: ${alert_candle_data['Low']:.8f}")
     else:
         print(f"  Rule: red candle, Low > EMA5 (not touching)")
-        print(f"  → Breakout level: ${alert_candle_data['Low']:.8f}")
+        print(f"  → Entry trigger (tick): < ${alert_candle_data['Low'] - ENTRY_BUFFER:.8f}")
         print(f"  → Stop Loss: ${alert_candle_data['High']:.8f}")
 
 
 # ==================== MAIN PROCESSING ====================
+
+def _try_breakout_entry(df: pd.DataFrame, current_price: float):
+    """Check the live tick against the pending alert and enter if it breaks."""
+    global position, alert_candle
+    if position is not None or alert_candle is None:
+        return
+
+    breakout, invalidated, fill_price = check_breakout_live(
+        df,
+        alert_candle['data'],
+        alert_candle['type'],
+        alert_candle['timestamp'],
+        current_price,
+    )
+    if breakout:
+        new_pos = enter_position(
+            alert_candle['data'],
+            alert_candle['type'],
+            entry_price=fill_price,
+            entry_candle_ts=int(df['timestamp'].iloc[-1]),
+        )
+        if new_pos is not None:
+            position = new_pos
+            alert_candle = None
+    elif invalidated:
+        print(f"\n⚠️ {alert_candle['type'].upper()} alert INVALIDATED — "
+              f"next candle closed without breakout.")
+        alert_candle = None
+
 
 def process_data(df: pd.DataFrame, is_candle_close: bool = False):
     global position, alert_candle
 
     try:
         df = calculate_indicators(df)
-        current_price = float(df['Close'].iloc[-1])
+        current_price = float(df['Close'].iloc[-1])   # latest tick
 
-        # 1. Manage open position
+        # 1. Exits - every tick
         if position is not None:
-            position, closed = manage_position(df, position, current_price)
+            position, closed = manage_position(position, current_price)
             if closed:
                 alert_candle = None
 
-        # 2. Live breakout check on the immediately next candle
-        if position is None and alert_candle is not None:
-            breakout, invalidated, fill_price = check_breakout_live(
-                df,
-                alert_candle['data'],
-                alert_candle['type'],
-                alert_candle['timestamp'],
-            )
-            if breakout:
-                new_pos = enter_position(
-                    alert_candle['data'],
-                    alert_candle['type'],
-                    entry_price=fill_price,
-                    entry_candle_ts=int(df['timestamp'].iloc[-1]),
-                )
-                if new_pos is not None:
-                    position = new_pos
-                    alert_candle = None
-            elif invalidated:
-                print(f"\n⚠️ {alert_candle['type'].upper()} alert INVALIDATED — "
-                      f"next candle closed without breakout.")
-                alert_candle = None
+        # 2. Live-tick breakout on the immediately next candle
+        _try_breakout_entry(df, current_price)
 
-        # 3. Detect a new alert ONLY on candle close
+        # 3. Detect a new alert ONLY when a candle has just closed
         if is_candle_close and position is None and alert_candle is None and len(df) >= 6:
             df, verified = sync_closed_candle(df)
             if verified or not REQUIRE_VERIFIED_CANDLE:
@@ -618,15 +586,16 @@ def process_data(df: pd.DataFrame, is_candle_close: bool = False):
                     print("\n⚠️ Could not verify closed candle via REST; using websocket data.")
                 detected, alert_type, alert_idx = check_alert_candle(df)
                 if detected is not None:
-                    alert_ts = int(detected['timestamp'])
                     alert_candle = {
                         'data': detected,
                         'type': alert_type,
-                        'timestamp': alert_ts,
+                        'timestamp': int(detected['timestamp']),
                         'candle_index': alert_idx,
                     }
                     print(f"\n\n🚨 NEW {alert_type.upper()} ALERT CANDLE DETECTED [{TIMEFRAME_MINUTES}m]!")
                     print_alert_details(df, detected, alert_type)
+                    # the very first tick of the next candle may already break it
+                    _try_breakout_entry(df, current_price)
             else:
                 print("\n⏭️ Closed candle could not be verified via REST — alert check skipped.")
 
@@ -725,9 +694,15 @@ def start_websocket():
         print("\n❌ Disconnected from WebSocket")
 
     try:
-        print("🔌 Connecting to WebSocket...")
+        print("🔌 Connecting to WebSocket...  (Ctrl+C to stop)")
         sio.connect(socketEndpoint, transports=['websocket'])
         sio.wait()
+    except KeyboardInterrupt:
+        print("\n\n🛑 Stopped by user (Ctrl+C).")
+        try:
+            sio.disconnect()
+        except Exception:
+            pass
     except Exception as e:
         print(f"❌ Connection failed: {e}")
 
@@ -741,15 +716,15 @@ def main():
     print(f"🚀 EMA5 ALERT CANDLE STRATEGY — {TIMEFRAME_MINUTES}m")
     print("=" * 80)
     print("\n📊 STRATEGY RULES:")
-    print("🐂 BULLISH: green candle with High < EMA5 (not touching)")
-    print("🐻 BEARISH: red   candle with Low  > EMA5 (not touching)")
-    print("🎯 ENTRY: next candle high breaks alert High (bull) / "
-          "low breaks alert Low (bear)")
-    print(f"        (mode: {'CLOSE-based' if BREAKOUT_ON_CLOSE else 'WICK/PRICE-based'})")
+    print("🐂 BULLISH: last closed candle GREEN, High < EMA5 (not touching)")
+    print("🐻 BEARISH: last closed candle RED,   Low  > EMA5 (not touching)")
+    print(f"🎯 ENTRY: LIVE TICK breaks alert High (+{ENTRY_BUFFER:g}) / Low (-{ENTRY_BUFFER:g}) "
+          "in the immediate next candle")
     print("🛑 STOP LOSS: Alert candle Low (bull) / High (bear)")
     print(f"🎯 TAKE PROFIT: {REWARD_MULTIPLE:g}x risk  (R:R = 1:{REWARD_MULTIPLE:g})")
-    print(f"📏 RISK PER TRADE: {RISK_PER_TRADE*100:.2f}% of balance (max leverage {MAX_LEVERAGE:g}x)")
-    print(f"⏱️ TIMEFRAME: {TIMEFRAME_MINUTES}m")
+    print("🔁 EXITS: checked on every tick")
+    print(f"📦 ORDER QTY: {ORDER_QTY:g} (fixed)")
+    print(f"⏱️ TIMEFRAME: {TIMEFRAME_MINUTES}m   |   No session limits — Ctrl+C to stop")
     print(f"✔️ CLOSED-CANDLE VERIFY (REST): {'ON' if VERIFY_CLOSED_CANDLE else 'OFF'}")
     print("=" * 80)
     print(f"\n💰 Initial Balance: ${initial_balance:.2f}")
@@ -769,18 +744,19 @@ def main():
             if detected is not None:
                 forming = df.iloc[-1]
                 already_broke = (
-                    (alert_type == 'bullish' and float(forming['High']) > float(detected['High'])) or
-                    (alert_type == 'bearish' and float(forming['Low']) < float(detected['Low']))
+                    (alert_type == 'bullish' and
+                     float(forming['High']) > float(detected['High']) + ENTRY_BUFFER) or
+                    (alert_type == 'bearish' and
+                     float(forming['Low']) < float(detected['Low']) - ENTRY_BUFFER)
                 )
                 if already_broke:
                     print(f"\n⏭️ Initial {alert_type.upper()} alert skipped: "
                           f"breakout already occurred in the current candle.")
                 else:
-                    alert_ts = int(detected['timestamp'])
                     alert_candle = {
                         'data': detected,
                         'type': alert_type,
-                        'timestamp': alert_ts,
+                        'timestamp': int(detected['timestamp']),
                         'candle_index': alert_idx,
                     }
                     print(f"\n🔔 Initial alert candle found: {alert_type.upper()}")
@@ -788,7 +764,12 @@ def main():
 
     print("\n🔄 Starting real-time trading...")
     print("=" * 80)
-    start_websocket()
+    try:
+        start_websocket()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        print(f"\n📋 Final balance: ${current_balance:.2f} | Total P&L: ${pnl:.4f}")
 
 
 if __name__ == "__main__":
