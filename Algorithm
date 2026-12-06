@@ -11,3 +11,13 @@ For bearish case:
 When the low of the candle next to the alert red candle breaks the low of the alert candle ,take short position keep the high of the alert candle as Stoploss
 
 Keep Risk : Reward = 1:3
+
+#  1) Alert : last CLOSED candle GREEN with High < EMA5 (bullish)
+#             last CLOSED candle RED   with Low  > EMA5 (bearish)
+#  2) Entry : LIVE TICK breaks alert High (+ENTRY_BUFFER) / Low (-ENTRY_BUFFER)
+#             during the IMMEDIATE next candle only
+#  3) SL    : alert candle Low (long) / High (short)
+#  4) Target: entry +/- 3 x |entry - SL|   (1:3)
+#  5) Exits : checked on EVERY websocket tick
+#  6) No session / square-off limits - stop with Ctrl+C
+#  7) Fixed order quantity (ORDER_QTY) - no risk-based sizing
