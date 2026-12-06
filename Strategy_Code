@@ -22,7 +22,7 @@ import time
 #  7) Capital per trade: 1000 USDT (position notional never exceeds this)
 # =====================================================================
 
-# ==================== TIMEFRAME CONFIG ====================
+# ==================== TIMFRAME CONFIG ====================
 TIMEFRAME_MINUTES = 5
 TIMEFRAME_MS = TIMEFRAME_MINUTES * 60 * 1000
 _INTERVAL_MAP = {
@@ -31,7 +31,7 @@ _INTERVAL_MAP = {
 }
 COINDCX_INTERVAL = _INTERVAL_MAP.get(TIMEFRAME_MINUTES, f"{TIMEFRAME_MINUTES}m")
 WS_CHANNEL_SUFFIX = COINDCX_INTERVAL
-PAIR = "B-CKB_USDT"
+PAIR = "B-STRK_USDT"
 
 # CoinDCX REST candles for this futures pair only accept these intervals
 # (5m is built by resampling 1m candles)
@@ -51,7 +51,7 @@ QTY_STEP = 1.0                   # exchange quantity step for the pair (qty is r
                                  # to a multiple of this, so notional stays <= 1000 USDT).
 ENTRY_BUFFER = 0.0               # price offset above alert High / below alert Low (USDT).
                                  # 0.0 = plain break of the alert candle High / Low.
-REWARD_MULTIPLE = 3.0            # R:R = 1:3
+REWARD_MULTIPLE = 1.0            # R:R = 1:3
 
 # ==================== GLOBAL VARIABLES ====================
 full_data = []
@@ -59,7 +59,7 @@ LOOKBACK = 100
 position = None
 alert_candle = None
 candle_counter = 0
-initial_balance = 10000
+initial_balance = 1000
 current_balance = initial_balance
 pnl = 0
 last_processed_candle_ts = None
