@@ -1,0 +1,561 @@
+================================================================================
+🚀 EMA5 ALERT CANDLE STRATEGY — 1m
+================================================================================
+
+📊 STRATEGY RULES:
+🐂 BULLISH: last closed candle GREEN, High < EMA5 (not touching)
+🐻 BEARISH: last closed candle RED,   Low  > EMA5 (not touching)
+🎯 ENTRY: LIVE TICK breaks alert High (+0) / Low (-0) in the immediate next candle
+🛑 STOP LOSS: Alert candle Low (bull) / High (bear)
+🎯 TAKE PROFIT: 1x risk  (R:R = 1:1)
+🔁 EXITS: checked on every tick
+💵 CAPITAL PER TRADE: max $1000.00 USDT (qty = capital / entry price, step 1)
+⏱️ TIMEFRAME: 1m   |   No session limits — Ctrl+C to stop
+✔️ CLOSED-CANDLE VERIFY (REST): ON
+================================================================================
+
+💰 Initial Balance: $1000.00
+
+📥 Loading historical data...
+✅ Fetched 500 historical 1m candles (5-day range request)
+✅ Loaded 500 candles
+
+🚫 BULL REJECTED (touching/above EMA5): H=0.0639200000 EMA5=0.0636935118
+
+🔄 Starting real-time trading...
+================================================================================
+🔌 Connecting to WebSocket...  (Ctrl+C to stop)
+
+✅ Connected to WebSocket!
+✅ Subscribed to B-STRK_USDT_1m-futures
+
+⏱️1m | 💰 $0.06400000 | EMA5: $0.06381934 | 💼$1000.00 | P&L:$0.00 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06394000→0.06399000  L 0.06334000→0.06348000
+
+🚫 BULL REJECTED (touching/above EMA5): H=0.0639900000 EMA5=0.0637490079
+⏱️1m | 💰 $0.06357000 | EMA5: $0.06372511 | 💼$1000.00 | P&L:$0.00 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06409000→0.06415000  L 0.06337000→0.06344000
+
+🚫 BULL REJECTED (touching/above EMA5): H=0.0641500000 EMA5=0.0638226719
+⏱️1m | 💰 $0.06335000 | EMA5: $0.06350452 | 💼$1000.00 | P&L:$0.00 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06389000→0.06396000  L 0.06289000→0.06300000
+
+🚫 BEAR REJECTED (touching/below EMA5): L=0.0630000000 EMA5=0.0636317813
+⏱️1m | 💰 $0.06306000 | EMA5: $0.06336301 | 💼$1000.00 | P&L:$0.00 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06358000→0.06365000  L 0.06315000→0.06323000
+
+🚫 BULL REJECTED (touching/above EMA5): H=0.0636500000 EMA5=0.0635378542
+⏱️1m | 💰 $0.06303000 | EMA5: $0.06324905 | 💼$1000.00 | P&L:$0.00 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06331000→0.06339000  L 0.06238000→0.06254000
+
+🚫 BEAR REJECTED (touching/below EMA5): L=0.0625400000 EMA5=0.0633819028
+⏱️1m | 💰 $0.06347000 | EMA5: $0.06342862 | 💼$1000.00 | P&L:$0.00 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06347000→0.06354000  L 0.06249000→0.06258000
+
+🚫 BULL REJECTED (touching/above EMA5): H=0.0635400000 EMA5=0.0634279352
+⏱️1m | 💰 $0.06355000 | EMA5: $0.06348686 | 💼$1000.00 | P&L:$0.00 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06375000→0.06380000  L 0.06279000→0.06289000
+
+🚫 BULL REJECTED (touching/above EMA5): H=0.0638000000 EMA5=0.0634819568
+⏱️1m | 💰 $0.06310000 | EMA5: $0.06327420 | 💼$1000.00 | P&L:$0.00 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06358000→0.06366000  L 0.06306000→0.06316000
+
+🚫 BEAR REJECTED (touching/below EMA5): L=0.0631600000 EMA5=0.0633779712
+⏱️1m | 💰 $0.06330000 | EMA5: $0.06328354 | 💼$1000.00 | P&L:$0.00 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06342000→0.06347000  L 0.06292000→0.06302000
+
+🚫 BEAR REJECTED (touching/below EMA5): L=0.0630200000 EMA5=0.0632953141
+⏱️1m | 💰 $0.06364000 | EMA5: $0.06342458 | 💼$1000.00 | P&L:$0.00 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06348000→0.06357000  L 0.06304000→0.06313000
+
+🚫 BULL REJECTED (touching/above EMA5): H=0.0635700000 EMA5=0.0633602094
+⏱️1m | 💰 $0.06282000 | EMA5: $0.06303343 | 💼$1000.00 | P&L:$0.00 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06367000→0.06373000  L 0.06260000→0.06268000
+
+🚫 BEAR REJECTED (touching/below EMA5): L=0.0626800000 EMA5=0.0631668063
+⏱️1m | 💰 $0.06301000 | EMA5: $0.06308858 | 💼$1000.00 | P&L:$0.00 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06308000→0.06314000  L 0.06253000→0.06264000
+
+🔎 BULL ACCEPT: O=0.0628200000 H=0.0631400000 C=0.0631400000 EMA5=0.0631578709 (H < EMA5)
+
+
+🚨 NEW BULLISH ALERT CANDLE DETECTED [1m]!
+
+🎯 BULLISH ALERT CANDLE DETAILS [1m]:
+  Candle: O=$0.06282000 H=$0.06314000 L=$0.06264000 C=$0.06314000
+  EMA5@alert: $0.06315787
+  Rule: green candle, High < EMA5 (not touching)
+  → Entry trigger (tick): > $0.06314000
+  → Stop Loss: $0.06264000
+⏱️1m | 💰 $0.06307000 | EMA5: $0.06312858 | 💼$1000.00 | P&L:$0.00 | 🚨BULLISH                    
+⚠️ BULLISH alert INVALIDATED — next candle closed without breakout.
+⏱️1m | 💰 $0.06314000 | EMA5: $0.06313239 | 💼$1000.00 | P&L:$0.00 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06313000→0.06319000  L 0.06278000→0.06287000
+
+🚫 BULL REJECTED (touching/above EMA5): H=0.0631900000 EMA5=0.0631585806
+⏱️1m | 💰 $0.06322000 | EMA5: $0.06316159 | 💼$1000.00 | P&L:$0.00 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06323000→0.06330000  L 0.06297000→0.06306000
+
+🚫 BULL REJECTED (touching/above EMA5): H=0.0633000000 EMA5=0.0631657204
+⏱️1m | 💰 $0.06333000 | EMA5: $0.06331032 | 💼$1000.00 | P&L:$0.00 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06362000→0.06370000  L 0.06305000→0.06314000
+
+🚫 BULL REJECTED (touching/above EMA5): H=0.0637000000 EMA5=0.0633171469
+⏱️1m | 💰 $0.06326000 | EMA5: $0.06330095 | 💼$1000.00 | P&L:$0.00 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06356000→0.06366000  L 0.06312000→0.06320000
+
+🚫 BEAR REJECTED (touching/below EMA5): L=0.0632000000 EMA5=0.0633514313
+⏱️1m | 💰 $0.06316000 | EMA5: $0.06326953 | 💼$1000.00 | P&L:$0.00 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06345000→0.06356000  L 0.06291000→0.06300000
+
+🚫 BEAR REJECTED (touching/below EMA5): L=0.0630000000 EMA5=0.0633476209
+⏱️1m | 💰 $0.06321000 | EMA5: $0.06328228 | 💼$1000.00 | P&L:$0.00 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06340000→0.06347000  L 0.06280000→0.06288000
+
+🚫 BULL REJECTED (touching/above EMA5): H=0.0634700000 EMA5=0.0633617472
+⏱️1m | 💰 $0.06359000 | EMA5: $0.06350855 | 💼$1000.00 | P&L:$0.00 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06393000→0.06397000  L 0.06310000→0.06313000
+
+🚫 BULL REJECTED (touching/above EMA5): H=0.0639700000 EMA5=0.0634911648
+⏱️1m | 💰 $0.06300000 | EMA5: $0.06324274 | 💼$1000.00 | P&L:$0.00 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06382000→0.06386000  L 0.06303000→0.06311000
+
+🚫 BEAR REJECTED (touching/below EMA5): L=0.0631100000 EMA5=0.0633907765
+⏱️1m | 💰 $0.06316000 | EMA5: $0.06326923 | 💼$1000.00 | P&L:$0.00 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06332000→0.06337000  L 0.06289000→0.06299000
+
+🚫 BULL REJECTED (touching/above EMA5): H=0.0633700000 EMA5=0.0633505177
+⏱️1m | 💰 $0.06360000 | EMA5: $0.06348023 | 💼$1000.00 | P&L:$0.00 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06359000→0.06362000  L 0.06287000→0.06297000
+
+🚫 BULL REJECTED (touching/above EMA5): H=0.0636200000 EMA5=0.0634403451
+⏱️1m | 💰 $0.06413000 | EMA5: $0.06381904 | 💼$1000.00 | P&L:$0.00 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06440000→0.06446000  L 0.06337000→0.06348000
+
+🚫 BULL REJECTED (touching/above EMA5): H=0.0644600000 EMA5=0.0636868968
+⏱️1m | 💰 $0.06355000 | EMA5: $0.06362640 | 💼$1000.00 | P&L:$0.00 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06429000→0.06436000  L 0.06361000→0.06366000
+
+🚫 BEAR REJECTED (touching/below EMA5): L=0.0636600000 EMA5=0.0636979312
+⏱️1m | 💰 $0.06318000 | EMA5: $0.06343908 | 💼$1000.00 | P&L:$0.00 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06377000→0.06384000  L 0.06306000→0.06315000
+
+🚫 BEAR REJECTED (touching/below EMA5): L=0.0631500000 EMA5=0.0636019541
+⏱️1m | 💰 $0.06355000 | EMA5: $0.06358198 | 💼$1000.00 | P&L:$0.00 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06372000→0.06377000  L 0.06299000→0.06310000
+
+🚫 BULL REJECTED (touching/above EMA5): H=0.0637700000 EMA5=0.0636413027
+⏱️1m | 💰 $0.06348000 | EMA5: $0.06357169 | 💼$1000.00 | P&L:$0.00 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06370000→0.06377000  L 0.06333000→0.06345000
+
+🚫 BEAR REJECTED (touching/below EMA5): L=0.0634500000 EMA5=0.0636308685
+⏱️1m | 💰 $0.06356000 | EMA5: $0.06358039 | 💼$1000.00 | P&L:$0.00 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06364000→0.06370000  L 0.06327000→0.06337000
+
+🚫 BEAR REJECTED (touching/below EMA5): L=0.0633700000 EMA5=0.0636039123
+⏱️1m | 💰 $0.06375000 | EMA5: $0.06362285 | 💼$1000.00 | P&L:$0.00 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06368000→0.06377000  L 0.06345000→0.06354000
+
+🚫 BEAR REJECTED (touching/below EMA5): L=0.0635400000 EMA5=0.0635892749
+⏱️1m | 💰 $0.06403000 | EMA5: $0.06386079 | 💼$1000.00 | P&L:$0.00 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06461000→0.06466000  L 0.06346000→0.06356000
+
+🚫 BULL REJECTED (touching/above EMA5): H=0.0646600000 EMA5=0.0638028499
+⏱️1m | 💰 $0.06406000 | EMA5: $0.06395238 | 💼$1000.00 | P&L:$0.00 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06422000→0.06428000  L 0.06367000→0.06373000
+
+🚫 BEAR REJECTED (touching/below EMA5): L=0.0637300000 EMA5=0.0639252333
+⏱️1m | 💰 $0.06400000 | EMA5: $0.06396233 | 💼$1000.00 | P&L:$0.00 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06455000→0.06462000  L 0.06375000→0.06389000
+
+🚫 BEAR REJECTED (touching/below EMA5): L=0.0638900000 EMA5=0.0639868222
+⏱️1m | 💰 $0.06406000 | EMA5: $0.06405414 | 💼$1000.00 | P&L:$0.00 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06425000→0.06436000  L 0.06386000→0.06393000
+
+🚫 BULL REJECTED (touching/above EMA5): H=0.0643600000 EMA5=0.0640745481
+⏱️1m | 💰 $0.06446000 | EMA5: $0.06431091 | 💼$1000.00 | P&L:$0.00 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06468000→0.06478000  L 0.06403000→0.06414000
+
+🚫 BULL REJECTED (touching/above EMA5): H=0.0647800000 EMA5=0.0642696988
+⏱️1m | 💰 $0.06433000 | EMA5: $0.06427209 | 💼$1000.00 | P&L:$0.00 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06467000→0.06471000  L 0.06410000→0.06420000
+
+🚫 BEAR REJECTED (touching/below EMA5): L=0.0642000000 EMA5=0.0642597992
+⏱️1m | 💰 $0.06459000 | EMA5: $0.06438991 | 💼$1000.00 | P&L:$0.00 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06462000→0.06468000  L 0.06418000→0.06428000
+
+🚫 BULL REJECTED (touching/above EMA5): H=0.0646800000 EMA5=0.0643465328
+⏱️1m | 💰 $0.06473000 | EMA5: $0.06457068 | 💼$1000.00 | P&L:$0.00 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06486000→0.06491000  L 0.06443000→0.06454000
+
+🚫 BULL REJECTED (touching/above EMA5): H=0.0649100000 EMA5=0.0645210219
+⏱️1m | 💰 $0.06524000 | EMA5: $0.06487379 | 💼$1000.00 | P&L:$0.00 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06556000→0.06560000  L 0.06466000→0.06476000
+
+🚫 BULL REJECTED (touching/above EMA5): H=0.0656000000 EMA5=0.0647206812
+⏱️1m | 💰 $0.06540000 | EMA5: $0.06505586 | 💼$1000.00 | P&L:$0.00 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06559000→0.06567000  L 0.06503000→0.06514000
+
+🚫 BULL REJECTED (touching/above EMA5): H=0.0656700000 EMA5=0.0649104542
+⏱️1m | 💰 $0.06596000 | EMA5: $0.06538242 | 💼$1000.00 | P&L:$0.00 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06575000→0.06584000  L 0.06518000→0.06528000
+
+🚫 BULL REJECTED (touching/above EMA5): H=0.0658400000 EMA5=0.0651069694
+⏱️1m | 💰 $0.06582000 | EMA5: $0.06549865 | 💼$1000.00 | P&L:$0.00 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06664000→0.06658000  L 0.06541000→0.06550000
+
+🚫 BULL REJECTED (touching/above EMA5): H=0.0665800000 EMA5=0.0653646463
+⏱️1m | 💰 $0.06579000 | EMA5: $0.06562318 | 💼$1000.00 | P&L:$0.00 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06623000→0.06629000  L 0.06539000→0.06550000
+
+🚫 BULL REJECTED (touching/above EMA5): H=0.0662900000 EMA5=0.0655797642
+⏱️1m | 💰 $0.06653000 | EMA5: $0.06628101 | 💼$1000.00 | P&L:$0.00 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06755000→0.06763000  L 0.06571000→0.06583000
+
+🚫 BULL REJECTED (touching/above EMA5): H=0.0676300000 EMA5=0.0662465095
+⏱️1m | 💰 $0.06615000 | EMA5: $0.06617067 | 💼$1000.00 | P&L:$0.00 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06757000→0.06766000  L 0.06582000→0.06595000
+
+🚫 BEAR REJECTED (touching/below EMA5): L=0.0659500000 EMA5=0.0662310063
+⏱️1m | 💰 $0.06717000 | EMA5: $0.06667267 | 💼$1000.00 | P&L:$0.00 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06691000→0.06700000  L 0.06603000→0.06621000
+
+🚫 BULL REJECTED (touching/above EMA5): H=0.0670000000 EMA5=0.0664740042
+⏱️1m | 💰 $0.06792000 | EMA5: $0.06713734 | 💼$1000.00 | P&L:$0.00 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06734000→0.06745000  L 0.06676000→0.06691000
+
+🚫 BULL REJECTED (touching/above EMA5): H=0.0674500000 EMA5=0.0667826695
+⏱️1m | 💰 $0.06753000 | EMA5: $0.06720452 | 💼$1000.00 | P&L:$0.00 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06817000→0.06816000  L 0.06729000→0.06739000
+
+🚫 BULL REJECTED (touching/above EMA5): H=0.0681600000 EMA5=0.0670617796
+⏱️1m | 💰 $0.06781000 | EMA5: $0.06749301 | 💼$1000.00 | P&L:$0.00 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06796000→0.06813000  L 0.06729000→0.06743000
+
+🚫 BULL REJECTED (touching/above EMA5): H=0.0681300000 EMA5=0.0673745198
+⏱️1m | 💰 $0.06759000 | EMA5: $0.06742756 | 💼$1000.00 | P&L:$0.00 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06789000→0.06803000  L 0.06690000→0.06702000
+
+🚫 BEAR REJECTED (touching/below EMA5): L=0.0670200000 EMA5=0.0673830132
+⏱️1m | 💰 $0.06739000 | EMA5: $0.06737134 | 💼$1000.00 | P&L:$0.00 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06809000→0.06818000  L 0.06726000→0.06740000
+
+🚫 BULL REJECTED (touching/above EMA5): H=0.0681800000 EMA5=0.0674020088
+⏱️1m | 💰 $0.06792000 | EMA5: $0.06768756 | 💼$1000.00 | P&L:$0.00 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06799000→0.06810000  L 0.06723000→0.06737000
+
+🚫 BULL REJECTED (touching/above EMA5): H=0.0681000000 EMA5=0.0675946725
+⏱️1m | 💰 $0.06877000 | EMA5: $0.06820319 | 💼$1000.00 | P&L:$0.00 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06915000→0.06922000  L 0.06784000→0.06795000
+
+🚫 BULL REJECTED (touching/above EMA5): H=0.0692200000 EMA5=0.0679564483
+⏱️1m | 💰 $0.06901000 | EMA5: $0.06856175 | 💼$1000.00 | P&L:$0.00 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06965000→0.06973000  L 0.06858000→0.06870000
+
+🚫 BULL REJECTED (touching/above EMA5): H=0.0697300000 EMA5=0.0683709656
+⏱️1m | 💰 $0.06885000 | EMA5: $0.06865487 | 💼$1000.00 | P&L:$0.00 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06960000→0.06967000  L 0.06876000→0.06879000
+
+🔎 BEAR ACCEPT: O=0.0692400000 L=0.0687900000 C=0.0689900000 EMA5=0.0685773104 (L > EMA5)
+
+
+🚨 NEW BEARISH ALERT CANDLE DETECTED [1m]!
+
+🎯 BEARISH ALERT CANDLE DETAILS [1m]:
+  Candle: O=$0.06924000 H=$0.06967000 L=$0.06879000 C=$0.06899000
+  EMA5@alert: $0.06857731
+  Rule: red candle, Low > EMA5 (not touching)
+  → Entry trigger (tick): < $0.06879000
+  → Stop Loss: $0.06967000
+⏱️1m | 💰 $0.06881000 | EMA5: $0.06865487 | 💼$1000.00 | P&L:$0.00 | 🚨BEARISH                    
+📉 ENTERING SHORT POSITION [1m]:
+  Alert candle @ 2026-12-06 15:06: O=0.06924000 H=0.06967000 L=0.06879000 C=0.06899000
+  EMA5@alert=0.06857731
+  Entry (live tick): $0.06877000
+  Stop Loss: $0.06967000  (risk/unit: $0.00090000)
+  Take Profit: $0.06787000  (reward/unit: $0.00090000)
+  R:R = 1:1
+  Qty: 14541 units | Capital used: $999.98 (cap $1000.00)
+  Max loss ≈ $13.0869 | Target ≈ $13.0869
+⏱️1m | 💰 $0.06807000 | EMA5: $0.06856262 | 💼$1000.00 | P&L:$0.00 | 🟢SHO:$10.1787 | 🚨None                     
+🔴 CLOSED SHORT (TAKE PROFIT):
+  Entry: $0.06877000 | Exit (tick): $0.06782000
+  P&L: $13.8139 | Balance: $1013.81
+⏱️1m | 💰 $0.06847000 | EMA5: $0.06862508 | 💼$1013.81 | P&L:$13.81 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06870000→0.06876000  L 0.06769000→0.06781000
+
+🚫 BEAR REJECTED (touching/below EMA5): L=0.0678100000 EMA5=0.0687192858
+⏱️1m | 💰 $0.06792000 | EMA5: $0.06830635 | 💼$1013.81 | P&L:$13.81 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06853000→0.06861000  L 0.06763000→0.06775000
+
+🚫 BEAR REJECTED (touching/below EMA5): L=0.0677500000 EMA5=0.0685161906
+⏱️1m | 💰 $0.06799000 | EMA5: $0.06825497 | 💼$1013.81 | P&L:$13.81 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06818000→0.06826000  L 0.06775000→0.06784000
+
+🔎 BULL ACCEPT: O=0.0680900000 H=0.0682600000 C=0.0681900000 EMA5=0.0684074604 (H < EMA5)
+
+
+🚨 NEW BULLISH ALERT CANDLE DETECTED [1m]!
+
+🎯 BULLISH ALERT CANDLE DETAILS [1m]:
+  Candle: O=$0.06809000 H=$0.06826000 L=$0.06784000 C=$0.06819000
+  EMA5@alert: $0.06840746
+  Rule: green candle, High < EMA5 (not touching)
+  → Entry trigger (tick): > $0.06826000
+  → Stop Loss: $0.06784000
+⏱️1m | 💰 $0.06772000 | EMA5: $0.06817831 | 💼$1013.81 | P&L:$13.81 | 🚨BULLISH                    
+⚠️ BULLISH alert INVALIDATED — next candle closed without breakout.
+⏱️1m | 💰 $0.06727000 | EMA5: $0.06787554 | 💼$1013.81 | P&L:$13.81 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06817000→0.06821000  L 0.06765000→0.06775000
+
+🚫 BEAR REJECTED (touching/below EMA5): L=0.0677500000 EMA5=0.0681916402
+⏱️1m | 💰 $0.06589000 | EMA5: $0.06682184 | 💼$1013.81 | P&L:$13.81 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06776000→0.06778000  L 0.06527000→0.06534000
+
+🚫 BEAR REJECTED (touching/below EMA5): L=0.0653400000 EMA5=0.0673077602
+⏱️1m | 💰 $0.06369000 | EMA5: $0.06539567 | 💼$1013.81 | P&L:$13.81 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06631000→0.06638000  L 0.06356000→0.06369000
+
+🚫 BEAR REJECTED (touching/below EMA5): L=0.0636900000 EMA5=0.0662751734
+⏱️1m | 💰 $0.06438000 | EMA5: $0.06524452 | 💼$1013.81 | P&L:$13.81 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06486000→0.06491000  L 0.06331000→0.06343000
+
+🔎 BULL ACCEPT: O=0.0642000000 H=0.0649100000 C=0.0645800000 EMA5=0.0657101156 (H < EMA5)
+
+
+🚨 NEW BULLISH ALERT CANDLE DETECTED [1m]!
+
+🎯 BULLISH ALERT CANDLE DETAILS [1m]:
+  Candle: O=$0.06420000 H=$0.06491000 L=$0.06343000 C=$0.06458000
+  EMA5@alert: $0.06571012
+  Rule: green candle, High < EMA5 (not touching)
+  → Entry trigger (tick): > $0.06491000
+  → Stop Loss: $0.06343000
+⏱️1m | 💰 $0.06490000 | EMA5: $0.06544008 | 💼$1013.81 | P&L:$13.81 | 🚨BULLISH                    
+📈 ENTERING LONG POSITION [1m]:
+  Alert candle @ 2026-12-06 15:21: O=0.06420000 H=0.06491000 L=0.06343000 C=0.06458000
+  EMA5@alert=0.06571012
+  Entry (live tick): $0.06493000
+  Stop Loss: $0.06343000  (risk/unit: $0.00150000)
+  Take Profit: $0.06643000  (reward/unit: $0.00150000)
+  R:R = 1:1
+  Qty: 15401 units | Capital used: $999.99 (cap $1000.00)
+  Max loss ≈ $23.1015 | Target ≈ $23.1015
+⏱️1m | 💰 $0.06637000 | EMA5: $0.06595300 | 💼$1013.81 | P&L:$13.81 | 🟢LON:$22.1774 | 🚨None                    
+🔴 CLOSED LONG (TAKE PROFIT):
+  Entry: $0.06493000 | Exit (tick): $0.06643000
+  P&L: $23.1015 | Balance: $1036.92
+⏱️1m | 💰 $0.06590000 | EMA5: $0.06592866 | 💼$1036.92 | P&L:$36.92 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06645000→0.06656000  L 0.06573000→0.06588000
+
+🚫 BULL REJECTED (touching/above EMA5): H=0.0665600000 EMA5=0.0659796639
+⏱️1m | 💰 $0.06620000 | EMA5: $0.06607985 | 💼$1036.92 | P&L:$36.92 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06634000→0.06646000  L 0.06577000→0.06589000
+
+🚫 BEAR REJECTED (touching/below EMA5): L=0.0658900000 EMA5=0.0660331093
+⏱️1m | 💰 $0.06647000 | EMA5: $0.06622916 | 💼$1036.92 | P&L:$36.92 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06650000→0.06660000  L 0.06580000→0.06588000
+
+🚫 BULL REJECTED (touching/above EMA5): H=0.0666000000 EMA5=0.0661420728
+⏱️1m | 💰 $0.06667000 | EMA5: $0.06645092 | 💼$1036.92 | P&L:$36.92 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06727000→0.06746000  L 0.06623000→0.06636000
+
+🚫 BULL REJECTED (touching/above EMA5): H=0.0674600000 EMA5=0.0663713819
+⏱️1m | 💰 $0.06704000 | EMA5: $0.06671395 | 💼$1036.92 | P&L:$36.92 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06704000→0.06711000  L 0.06603000→0.06619000
+
+🚫 BULL REJECTED (touching/above EMA5): H=0.0671100000 EMA5=0.0665909213
+⏱️1m | 💰 $0.06625000 | EMA5: $0.06635041 | 💼$1036.92 | P&L:$36.92 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06723000→0.06726000  L 0.06577000→0.06596000
+
+🚫 BEAR REJECTED (touching/below EMA5): L=0.0659600000 EMA5=0.0664506142
+⏱️1m | 💰 $0.06647000 | EMA5: $0.06641027 | 💼$1036.92 | P&L:$36.92 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06638000→0.06647000  L 0.06580000→0.06588000
+
+🚫 BULL REJECTED (touching/above EMA5): H=0.0664700000 EMA5=0.0664404094
+⏱️1m | 💰 $0.06684000 | EMA5: $0.06664907 | 💼$1036.92 | P&L:$36.92 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06691000→0.06698000  L 0.06624000→0.06638000
+
+🚫 BULL REJECTED (touching/above EMA5): H=0.0669800000 EMA5=0.0665936063
+⏱️1m | 💰 $0.06751000 | EMA5: $0.06704049 | 💼$1036.92 | P&L:$36.92 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06760000→0.06767000  L 0.06676000→0.06689000
+
+🚫 BULL REJECTED (touching/above EMA5): H=0.0676700000 EMA5=0.0668357375
+⏱️1m | 💰 $0.06701000 | EMA5: $0.06687699 | 💼$1036.92 | P&L:$36.92 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06757000→0.06762000  L 0.06676000→0.06690000
+
+🔎 BEAR ACCEPT: O=0.0673300000 L=0.0669000000 C=0.0669000000 EMA5=0.0668571584 (L > EMA5)
+
+
+🚨 NEW BEARISH ALERT CANDLE DETECTED [1m]!
+
+🎯 BEARISH ALERT CANDLE DETAILS [1m]:
+  Candle: O=$0.06733000 H=$0.06762000 L=$0.06690000 C=$0.06690000
+  EMA5@alert: $0.06685716
+  Rule: red candle, Low > EMA5 (not touching)
+  → Entry trigger (tick): < $0.06690000
+  → Stop Loss: $0.06762000
+
+📉 ENTERING SHORT POSITION [1m]:
+  Alert candle @ 2026-12-06 15:33: O=0.06733000 H=0.06762000 L=0.06690000 C=0.06690000
+  EMA5@alert=0.06685716
+  Entry (live tick): $0.06675000
+  Stop Loss: $0.06762000  (risk/unit: $0.00087000)
+  Take Profit: $0.06588000  (reward/unit: $0.00087000)
+  R:R = 1:1
+  Qty: 14981 units | Capital used: $999.98 (cap $1000.00)
+  Max loss ≈ $13.0335 | Target ≈ $13.0335
+⏱️1m | 💰 $0.06745000 | EMA5: $0.06722301 | 💼$1036.92 | P&L:$36.92 | 🔴SHO:$-10.4867 | 🚨None                    
+🔴 CLOSED SHORT (STOP LOSS):
+  Entry: $0.06675000 | Exit (tick): $0.06773000
+  P&L: $-14.6814 | Balance: $1022.23
+⏱️1m | 💰 $0.06780000 | EMA5: $0.06746201 | 💼$1022.23 | P&L:$22.23 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06808000→0.06814000  L 0.06711000→0.06723000
+
+🚫 BULL REJECTED (touching/above EMA5): H=0.0681400000 EMA5=0.0673463446
+⏱️1m | 💰 $0.06912000 | EMA5: $0.06829171 | 💼$1022.23 | P&L:$22.23 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06932000→0.06935000  L 0.06754000→0.06769000
+
+🚫 BULL REJECTED (touching/above EMA5): H=0.0693500000 EMA5=0.0679108964
+⏱️1m | 💰 $0.06919000 | EMA5: $0.06860373 | 💼$1022.23 | P&L:$22.23 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06929000→0.06938000  L 0.06878000→0.06890000
+
+🚫 BULL REJECTED (touching/above EMA5): H=0.0693800000 EMA5=0.0683439309
+⏱️1m | 💰 $0.06878000 | EMA5: $0.06858841 | 💼$1022.23 | P&L:$22.23 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06972000→0.06991000  L 0.06854000→0.06871000
+
+🔎 BEAR ACCEPT: O=0.0692400000 L=0.0687100000 C=0.0689100000 EMA5=0.0685326206 (L > EMA5)
+
+
+🚨 NEW BEARISH ALERT CANDLE DETECTED [1m]!
+
+🎯 BEARISH ALERT CANDLE DETAILS [1m]:
+  Candle: O=$0.06924000 H=$0.06991000 L=$0.06871000 C=$0.06891000
+  EMA5@alert: $0.06853262
+  Rule: red candle, Low > EMA5 (not touching)
+  → Entry trigger (tick): < $0.06871000
+  → Stop Loss: $0.06991000
+⏱️1m | 💰 $0.06971000 | EMA5: $0.06892508 | 💼$1022.23 | P&L:$22.23 | 🚨BEARISH                    
+⚠️ BEARISH alert INVALIDATED — next candle closed without breakout.
+⏱️1m | 💰 $0.06966000 | EMA5: $0.06917005 | 💼$1022.23 | P&L:$22.23 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06975000→0.06988000  L 0.06868000→0.06884000
+
+🚫 BULL REJECTED (touching/above EMA5): H=0.0698800000 EMA5=0.0689350804
+⏱️1m | 💰 $0.06976000 | EMA5: $0.06932448 | 💼$1022.23 | P&L:$22.23 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06989000→0.07017000  L 0.06943000→0.06960000
+
+🔎 BEAR ACCEPT: O=0.0697500000 L=0.0696000000 C=0.0696000000 EMA5=0.0691567203 (L > EMA5)
+
+
+🚨 NEW BEARISH ALERT CANDLE DETECTED [1m]!
+
+🎯 BEARISH ALERT CANDLE DETAILS [1m]:
+  Candle: O=$0.06975000 H=$0.07017000 L=$0.06960000 C=$0.06960000
+  EMA5@alert: $0.06915672
+  Rule: red candle, Low > EMA5 (not touching)
+  → Entry trigger (tick): < $0.06960000
+  → Stop Loss: $0.07017000
+
+📉 ENTERING SHORT POSITION [1m]:
+  Alert candle @ 2026-12-06 15:51: O=0.06975000 H=0.07017000 L=0.06960000 C=0.06960000
+  EMA5@alert=0.06915672
+  Entry (live tick): $0.06946000
+  Stop Loss: $0.07017000  (risk/unit: $0.00071000)
+  Take Profit: $0.06875000  (reward/unit: $0.00071000)
+  R:R = 1:1
+  Qty: 14396 units | Capital used: $999.95 (cap $1000.00)
+  Max loss ≈ $10.2212 | Target ≈ $10.2212
+⏱️1m | 💰 $0.06883000 | EMA5: $0.06913254 | 💼$1022.23 | P&L:$22.23 | 🟢SHO:$9.0695 | 🚨None                     
+🔴 CLOSED SHORT (TAKE PROFIT):
+  Entry: $0.06946000 | Exit (tick): $0.06865000
+  P&L: $11.6608 | Balance: $1033.89
+⏱️1m | 💰 $0.06865000 | EMA5: $0.06890058 | 💼$1033.89 | P&L:$33.89 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06916000→0.06925000  L 0.06836000→0.06854000
+
+🚫 BEAR REJECTED (touching/below EMA5): L=0.0685400000 EMA5=0.0690625352
+⏱️1m | 💰 $0.06796000 | EMA5: $0.06849224 | 💼$1033.89 | P&L:$33.89 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06880000→0.06888000  L 0.06810000→0.06820000
+
+🚫 BEAR REJECTED (touching/below EMA5): L=0.0682000000 EMA5=0.0687883568
+⏱️1m | 💰 $0.06782000 | EMA5: $0.06824816 | 💼$1033.89 | P&L:$33.89 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06824000→0.06830000  L 0.06769000→0.06780000
+
+🚫 BEAR REJECTED (touching/below EMA5): L=0.0678000000 EMA5=0.0684922379
+⏱️1m | 💰 $0.06658000 | EMA5: $0.06743433 | 💼$1033.89 | P&L:$33.89 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06805000→0.06814000  L 0.06507000→0.06553000
+
+🚫 BEAR REJECTED (touching/below EMA5): L=0.0655300000 EMA5=0.0678914919
+⏱️1m | 💰 $0.06664000 | EMA5: $0.06726511 | 💼$1033.89 | P&L:$33.89 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06705000→0.06714000  L 0.06625000→0.06638000
+
+🔎 BULL ACCEPT: O=0.0666800000 H=0.0671400000 C=0.0670400000 EMA5=0.0676076613 (H < EMA5)
+
+
+🚨 NEW BULLISH ALERT CANDLE DETECTED [1m]!
+
+🎯 BULLISH ALERT CANDLE DETAILS [1m]:
+  Candle: O=$0.06668000 H=$0.06714000 L=$0.06638000 C=$0.06704000
+  EMA5@alert: $0.06760766
+  Rule: green candle, High < EMA5 (not touching)
+  → Entry trigger (tick): > $0.06714000
+  → Stop Loss: $0.06638000
+⏱️1m | 💰 $0.06586000 | EMA5: $0.06702511 | 💼$1033.89 | P&L:$33.89 | 🚨BULLISH                    
+⚠️ BULLISH alert INVALIDATED — next candle closed without breakout.
+⏱️1m | 💰 $0.06575000 | EMA5: $0.06660007 | 💼$1033.89 | P&L:$33.89 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06693000→0.06700000  L 0.06546000→0.06564000
+
+🚫 BEAR REJECTED (touching/below EMA5): L=0.0656400000 EMA5=0.0670717742
+⏱️1m | 💰 $0.06526000 | EMA5: $0.06602968 | 💼$1033.89 | P&L:$33.89 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06602000→0.06610000  L 0.06459000→0.06489000
+
+🚫 BEAR REJECTED (touching/below EMA5): L=0.0648900000 EMA5=0.0664445161
+⏱️1m | 💰 $0.06524000 | EMA5: $0.06582201 | 💼$1033.89 | P&L:$33.89 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06546000→0.06558000  L 0.06489000→0.06498000
+
+🔎 BULL ACCEPT: O=0.0652000000 H=0.0655800000 C=0.0655800000 EMA5=0.0661563441 (H < EMA5)
+
+
+🚨 NEW BULLISH ALERT CANDLE DETECTED [1m]!
+
+🎯 BULLISH ALERT CANDLE DETAILS [1m]:
+  Candle: O=$0.06520000 H=$0.06558000 L=$0.06498000 C=$0.06558000
+  EMA5@alert: $0.06615634
+  Rule: green candle, High < EMA5 (not touching)
+  → Entry trigger (tick): > $0.06558000
+  → Stop Loss: $0.06498000
+⏱️1m | 💰 $0.06541000 | EMA5: $0.06590756 | 💼$1033.89 | P&L:$33.89 | 🚨BULLISH                    
+⚠️ BULLISH alert INVALIDATED — next candle closed without breakout.
+⏱️1m | 💰 $0.06570000 | EMA5: $0.06583838 | 💼$1033.89 | P&L:$33.89 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06563000→0.06569000  L 0.06496000→0.06508000
+
+🚫 BEAR REJECTED (touching/below EMA5): L=0.0650800000 EMA5=0.0659242294
+⏱️1m | 💰 $0.06496000 | EMA5: $0.06546632 | 💼$1033.89 | P&L:$33.89 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06580000→0.06587000  L 0.06520000→0.06536000
+
+🚫 BEAR REJECTED (touching/below EMA5): L=0.0653600000 EMA5=0.0657628196
+⏱️1m | 💰 $0.06473000 | EMA5: $0.06518681 | 💼$1033.89 | P&L:$33.89 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06532000→0.06544000  L 0.06433000→0.06453000
+
+🚫 BEAR REJECTED (touching/below EMA5): L=0.0645300000 EMA5=0.0654552131
+⏱️1m | 💰 $0.06297000 | EMA5: $0.06428121 | 💼$1033.89 | P&L:$33.89 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06495000→0.06506000  L 0.06356000→0.06370000
+
+🚫 BEAR REJECTED (touching/below EMA5): L=0.0637000000 EMA5=0.0649668087
+⏱️1m | 💰 $0.06270000 | EMA5: $0.06373858 | 💼$1033.89 | P&L:$33.89 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06389000→0.06403000  L 0.06223000→0.06232000
+
+🚫 BEAR REJECTED (touching/below EMA5): L=0.0623200000 EMA5=0.0643112058
+⏱️1m | 💰 $0.06242000 | EMA5: $0.06326498 | 💼$1033.89 | P&L:$33.89 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06323000→0.06334000  L 0.06236000→0.06249000
+
+🚫 BEAR REJECTED (touching/below EMA5): L=0.0624900000 EMA5=0.0637308039
+⏱️1m | 💰 $0.06319000 | EMA5: $0.06352591 | 💼$1033.89 | P&L:$33.89 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06364000→0.06384000  L 0.06210000→0.06229000
+
+🚫 BULL REJECTED (touching/above EMA5): H=0.0638400000 EMA5=0.0637138692
+⏱️1m | 💰 $0.06373000 | EMA5: $0.06368283 | 💼$1033.89 | P&L:$33.89 | 🚨None                    
+🔧 Closed candle corrected via REST: H 0.06370000→0.06380000  L 0.06234000→0.06254000
+
+🚫 BEAR REJECTED (touching/below EMA5): L=0.0625400000 EMA5=0.0636925795
+⏱️1m | 💰 $0.06427000 | EMA5: $0.06388505 | 💼$1033.89 | P&L:$33.89 | 🚨None                    
+Click to add a cell.
