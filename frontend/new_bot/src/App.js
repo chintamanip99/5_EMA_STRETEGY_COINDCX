@@ -1,458 +1,361 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
-import './App.css';
+import { useEffect, useState } from "react";
+import "./App.css";
 
-const App = () => {
-  const [status, setStatus] = useState('Connecting...');
-  const [tradeLogs, setTradeLogs] = useState([]);
-  const [performance, setPerformance] = useState({
-    balance: 0,
-    totalReturn: 0,
-    returnPercentage: 0,
-    totalTrades: 0,
-    winningTrades: 0,
-    losingTrades: 0,
-    winRate: 0,
-    totalFeesPaid: 0,
-  });
-  const [prices, setPrices] = useState({ ce: 0, pe: 0, last: 0 });
-  const [position, setPosition] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [autoRefresh, setAutoRefresh] = useState(true);
-  const [autoScroll, setAutoScroll] = useState(true);   // ⬅ NEW toggle
+// ---------------------------------------------------------------
+// Config: the three bots. Each one serves GET /fetch_balance.
+// Uses the hostname you opened the dashboard on, so it also works
+// when the bots run on another machine on your network.
+// ---------------------------------------------------------------
+const HOST = window.location.hostname || "localhost";
+const PORTS = [5001, 5002, 5003];
+const POLL_MS = 1000;
+const TIMEOUT_MS = 2500;
 
-  // ---- 4-MODEL SIGNALS ----
-  const [signals, setSignals] = useState({
-    lstm:    { signal: 0, label: 'HOLD', confidence: 0, predictedPrice: 0, closeDiff: 0 },
-    cnn:     { signal: 0, label: 'HOLD', confidence: 0, predictedClass: 0, lead: 0, probs: [0, 0, 0] },
-    lstm_pe: { signal: 0, label: 'HOLD', confidence: 0, predictedPrice: 0, closeDiff: 0 },
-    cnn_pe:  { signal: 0, label: 'HOLD', confidence: 0, predictedClass: 0, lead: 0, probs: [0, 0, 0] },
-  });
-  const [consensus, setConsensus] = useState({
-    status: 'NONE',
-    pattern: '0,0,0,0',
-    lastSignal: 0,
-    lastSignalLabel: 'HOLD',
-  });
+// ---------------------------------------------------------------
+// Formatting helpers
+// ---------------------------------------------------------------
+const isNum = (n) => typeof n === "number" && Number.isFinite(n);
 
-  // ---- Refs for auto-scroll ----
-  const logsScrollRef = useRef(null);      // the scrollable container
-  const logsEndRef    = useRef(null);      // the bottom anchor
-  const userScrolledUpRef = useRef(false); // has the user manually scrolled up?
-
-  // ============================================================
-  // FETCH DATA
-  // ============================================================
-  const fetchData = async () => {
-    try {
-      // ---- /status ----
-      const statusRes = await fetch('http://192.168.29.2:5000/status');
-      if (statusRes.ok) {
-        const s = await statusRes.json();
-
-        setStatus(s.status || 'Running');
-        setPrices({
-          ce: s.ce_price || 0,
-          pe: s.pe_price || 0,
-          last: s.last_price || 0,
-        });
-        setPosition(s.current_position || null);
-
-        if (s.current_signals) {
-          const cs = s.current_signals;
-          setSignals({
-            lstm: {
-              signal: cs.lstm?.signal ?? 0,
-              label: cs.lstm?.signal_label ?? 'HOLD',
-              confidence: cs.lstm?.confidence ?? 0,
-              predictedPrice: cs.lstm?.predicted_price ?? 0,
-              closeDiff: cs.lstm?.close_diff_predicted ?? 0,
-            },
-            cnn: {
-              signal: cs.cnn?.signal ?? 0,
-              label: cs.cnn?.signal_label ?? 'HOLD',
-              confidence: cs.cnn?.confidence ?? 0,
-              predictedClass: cs.cnn?.predicted_class ?? 0,
-              lead: cs.cnn?.lead ?? 0,
-              probs: cs.cnn?.probs ?? [0, 0, 0],
-            },
-            lstm_pe: {
-              signal: cs.lstm_pe?.signal ?? 0,
-              label: cs.lstm_pe?.signal_label ?? 'HOLD',
-              confidence: cs.lstm_pe?.confidence ?? 0,
-              predictedPrice: cs.lstm_pe?.predicted_price ?? 0,
-              closeDiff: cs.lstm_pe?.close_diff_predicted ?? 0,
-            },
-            cnn_pe: {
-              signal: cs.cnn_pe?.signal ?? 0,
-              label: cs.cnn_pe?.signal_label ?? 'HOLD',
-              confidence: cs.cnn_pe?.confidence ?? 0,
-              predictedClass: cs.cnn_pe?.predicted_class ?? 0,
-              lead: cs.cnn_pe?.lead ?? 0,
-              probs: cs.cnn_pe?.probs ?? [0, 0, 0],
-            },
-          });
-
-          setConsensus({
-            status: s.consensus_status ?? 'NONE',
-            pattern: s.four_model_pattern ?? '0,0,0,0',
-            lastSignal: s.last_actionable_signal ?? 0,
-            lastSignalLabel: s.actionable_signal_label ?? 'HOLD',
-          });
-        }
-      }
-
-      // ---- /trade_logs ----
-      const logsRes = await fetch('http://192.168.29.2:5000/trade_logs');
-      if (logsRes.ok) {
-        const d = await logsRes.json();
-
-        if (d.global_logs) setTradeLogs(d.global_logs);
-
-        if (d.performance_stats) {
-          setPerformance({
-            balance: d.balance || 0,
-            totalReturn: d.performance_stats.total_return || 0,
-            returnPercentage: d.performance_stats.return_percentage || 0,
-            totalTrades: d.performance_stats.total_trades || 0,
-            winningTrades: d.performance_stats.winning_trades || 0,
-            losingTrades: d.performance_stats.losing_trades || 0,
-            winRate: d.performance_stats.win_rate || 0,
-            totalFeesPaid: d.performance_stats.total_fees_paid || 0,
-          });
-        }
-      }
-
-      setLoading(false);
-    } catch (err) {
-      console.error('fetch error:', err);
-      setStatus('Error connecting to server');
-      setLoading(false);
-    }
-  };
-
-  // ---- Fetch interval ----
-  useEffect(() => {
-    fetchData();
-    let interval;
-    if (autoRefresh) interval = setInterval(fetchData, 2000);
-    return () => clearInterval(interval);
-  }, [autoRefresh]);
-
-  // ============================================================
-  // AUTO-SCROLL LOGIC (FIXED)
-  // ============================================================
-  // Detect if user is at (or near) the bottom of the log container.
-  // If yes → autoScroll ON stays effective.
-  // If user manually scrolls up → pause autoScroll until they return to bottom.
-  const handleLogsScroll = useCallback(() => {
-    const el = logsScrollRef.current;
-    if (!el) return;
-
-    const threshold = 40; // px from bottom
-    const atBottom =
-      el.scrollHeight - el.scrollTop - el.clientHeight <= threshold;
-
-    userScrolledUpRef.current = !atBottom;
-
-    // If user is back at bottom, allow auto-scroll again
-    if (atBottom) setAutoScroll(true);
-  }, []);
-
-  // Whenever new logs arrive, scroll to bottom IF autoScroll is on
-  // AND user hasn't scrolled up.
-  useEffect(() => {
-    if (!autoScroll) return;
-    if (userScrolledUpRef.current) return;
-
-    const el = logsScrollRef.current;
-    if (el) {
-      // Scroll only the container, not the whole page
-      el.scrollTop = el.scrollHeight;
-    }
-  }, [tradeLogs, autoScroll]);
-
-  // Manual "jump to bottom" button
-  const scrollToBottom = () => {
-    const el = logsScrollRef.current;
-    if (el) {
-      el.scrollTop = el.scrollHeight;
-      userScrolledUpRef.current = false;
-      setAutoScroll(true);
-    }
-  };
-
-  // ============================================================
-  // HELPERS
-  // ============================================================
-  const getSignalColor = (sig) => {
-    if (sig === 1) return 'bullish';
-    if (sig === 2) return 'bearish';
-    return 'neutral';
-  };
-
-  const getSignalLabel = (sig) => {
-    if (sig === 1) return '📈 BULLISH';
-    if (sig === 2) return '📉 BEARISH';
-    return '⏸️ HOLD';
-  };
-
-  const formatTime = (ts) => {
-    if (!ts) return '';
-    try {
-      return new Date(ts).toLocaleTimeString('en-IN', {
-        hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit',
-      });
-    } catch { return ts; }
-  };
-
-  const parseTradeMessage = (message) => {
-    if (!message) return { type: 'info', text: '' };
-    if (message.includes('BUY') || message.includes('ENTRY')) return { type: 'entry', text: message };
-    if (message.includes('EXIT')) return { type: 'exit', text: message };
-    if (message.includes('ERROR')) return { type: 'error', text: message };
-    return { type: 'info', text: message };
-  };
-
-  // ============================================================
-  // MODEL CARD
-  // ============================================================
-  const ModelCard = ({ title, subtitle, data, isCnn }) => (
-    <div className={`model-card ${getSignalColor(data.signal)}`}>
-      <div className="model-card-header">
-        <span className="model-card-title">{title}</span>
-        <span className="model-card-sub">{subtitle}</span>
-      </div>
-
-      <div className="model-card-signal">
-        <span className={`signal-badge ${getSignalColor(data.signal)}`}>
-          {getSignalLabel(data.signal)}
-        </span>
-      </div>
-
-      <div className="model-card-body">
-        <div className="model-card-row">
-          <span className="row-label">Confidence</span>
-          <span className="row-value">{(data.confidence * 100).toFixed(1)}%</span>
-        </div>
-
-        {!isCnn && (
-          <>
-            <div className="model-card-row">
-              <span className="row-label">Pred Price</span>
-              <span className="row-value">₹{Number(data.predictedPrice || 0).toFixed(2)}</span>
-            </div>
-            <div className="model-card-row">
-              <span className="row-label">ΔPred</span>
-              <span className={`row-value ${data.closeDiff > 0 ? 'positive' : data.closeDiff < 0 ? 'negative' : ''}`}>
-                {data.closeDiff > 0 ? '+' : ''}{Number(data.closeDiff || 0).toFixed(4)}
-              </span>
-            </div>
-          </>
-        )}
-
-        {isCnn && (
-          <>
-            <div className="model-card-row">
-              <span className="row-label">Class</span>
-              <span className="row-value">
-                {['Hold', 'Buy', 'Sell'][data.predictedClass] || 'Hold'}
-              </span>
-            </div>
-            <div className="model-card-row">
-              <span className="row-label">Lead</span>
-              <span className="row-value">{Number(data.lead || 0).toFixed(3)}</span>
-            </div>
-            <div className="model-card-probs">
-              {(data.probs || [0, 0, 0]).map((p, i) => (
-                <div key={i} className="prob-bar-wrap">
-                  <span className="prob-label">{['H', 'B', 'S'][i]}</span>
-                  <div className="prob-bar">
-                    <div
-                      className={`prob-fill prob-${['hold', 'buy', 'sell'][i]}`}
-                      style={{ width: `${(p * 100).toFixed(0)}%` }}
-                    />
-                  </div>
-                  <span className="prob-val">{(p * 100).toFixed(0)}%</span>
-                </div>
-              ))}
-            </div>
-          </>
-        )}
-      </div>
-    </div>
-  );
-
-  // ============================================================
-  // RENDER
-  // ============================================================
-  return (
-    <div className="app">
-      <header className="header">
-        <h1>🤖 4-Model Ensemble Trading Bot</h1>
-        <div className="header-badge">
-          <span className="badge">PAPER TRADING</span>
-          <span className="badge">LSTM_CE + CNN_CE + LSTM_PE + CNN_PE</span>
-          <span className="badge">STRICT 4/4</span>
-        </div>
-      </header>
-
-      <div className="main-container">
-        {/* ================= DASHBOARD ================= */}
-        <div className="dashboard">
-          <div className="status-card">
-            <h2>📊 Live Status</h2>
-            <div className="status-content">
-              <div className="status-text">
-                <span className="status-label">Status:</span>
-                <span className="status-value">{status}</span>
-              </div>
-              <div className="status-metrics">
-                <div className="metric">
-                  <span className="metric-label">CE Price</span>
-                  <span className="metric-value price">₹{prices.ce.toFixed(2)}</span>
-                </div>
-                <div className="metric">
-                  <span className="metric-label">PE Price</span>
-                  <span className="metric-value price">₹{prices.pe.toFixed(2)}</span>
-                </div>
-                <div className="metric">
-                  <span className="metric-label">Position</span>
-                  <span className={`metric-value position ${position ? 'active' : 'none'}`}>
-                    {position ? position.toUpperCase() : 'None'}
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="performance-card">
-            <h2>💰 Performance</h2>
-            <div className="performance-grid">
-              <div className="perf-item">
-                <span className="perf-label">Balance</span>
-                <span className="perf-value">₹{performance.balance.toFixed(2)}</span>
-              </div>
-              <div className="perf-item">
-                <span className="perf-label">Return</span>
-                <span className={`perf-value ${performance.returnPercentage >= 0 ? 'positive' : 'negative'}`}>
-                  {performance.returnPercentage >= 0 ? '+' : ''}{performance.returnPercentage.toFixed(2)}%
-                </span>
-              </div>
-              <div className="perf-item">
-                <span className="perf-label">Trades</span>
-                <span className="perf-value">{performance.totalTrades}</span>
-              </div>
-              <div className="perf-item">
-                <span className="perf-label">Win Rate</span>
-                <span className="perf-value">{performance.winRate.toFixed(1)}%</span>
-              </div>
-              <div className="perf-item">
-                <span className="perf-label">Wins/Losses</span>
-                <span className="perf-value">{performance.winningTrades}/{performance.losingTrades}</span>
-              </div>
-              <div className="perf-item">
-                <span className="perf-label">Fees Paid</span>
-                <span className="perf-value">₹{performance.totalFeesPaid.toFixed(2)}</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* ================= 4 MODEL BOXES ================= */}
-        <div className="models-section">
-          <div className="models-section-header">
-            <h2>🧠 Model Predictions (4-Model Ensemble)</h2>
-            <div className="consensus-summary">
-              <span className="consensus-pattern-label">Pattern:</span>
-              <code className="consensus-pattern">{consensus.pattern}</code>
-              <span className={`consensus-status consensus-${consensus.status.toLowerCase()}`}>
-                {consensus.status.replace(/_/g, ' ')}
-              </span>
-            </div>
-          </div>
-
-          <div className="models-grid">
-            <ModelCard title="LSTM CE" subtitle="lstm_fixed.h5"    data={signals.lstm}    isCnn={false} />
-            <ModelCard title="CNN CE"  subtitle="cnn_fixed.h5"     data={signals.cnn}     isCnn={true}  />
-            <ModelCard title="LSTM PE" subtitle="lstm_fixed_pe.h5" data={signals.lstm_pe} isCnn={false} />
-            <ModelCard title="CNN PE"  subtitle="cnn_fixed_pe.h5"  data={signals.cnn_pe}  isCnn={true}  />
-          </div>
-
-          <div className={`consensus-banner consensus-${consensus.status.toLowerCase()}`}>
-            <div className="consensus-banner-left">
-              <span className="consensus-banner-title">🎯 Final Actionable Signal</span>
-              <span className={`consensus-banner-signal ${
-                consensus.lastSignal === 1 ? 'bullish' :
-                consensus.lastSignal === 2 ? 'bearish' : 'neutral'}`}>
-                {consensus.lastSignalLabel}
-              </span>
-            </div>
-            <div className="consensus-banner-right">
-              <span className="consensus-rule">BUY CE: L(C)=1, C(C)=1, L(P)=2, C(P)=2</span>
-              <span className="consensus-rule">BUY PE: L(C)=2, C(C)=2, L(P)=1, C(P)=1</span>
-            </div>
-          </div>
-        </div>
-
-        {/* ================= TRADE LOGS ================= */}
-        <div className="logs-container">
-          <div className="logs-header">
-            <h2>📋 Trade Logs</h2>
-            <div className="logs-controls">
-              <button
-                className={`auto-refresh-btn ${autoScroll ? 'active' : ''}`}
-                onClick={() => setAutoScroll((v) => !v)}
-                title={autoScroll ? 'Auto-scroll ON' : 'Auto-scroll OFF'}
-              >
-                {autoScroll ? '⬇️ Auto-scroll ON' : '⏸️ Auto-scroll OFF'}
-              </button>
-              <button className="auto-refresh-btn" onClick={scrollToBottom}>
-                ⤓ Jump to Latest
-              </button>
-              <button
-                className={`auto-refresh-btn ${autoRefresh ? 'active' : ''}`}
-                onClick={() => setAutoRefresh(!autoRefresh)}
-              >
-                {autoRefresh ? '⏸️ Pause' : '▶️ Resume'}
-              </button>
-              <span className="log-count">{tradeLogs.length} entries</span>
-            </div>
-          </div>
-
-          {/* ⭐ scrollable container with onScroll handler and ref */}
-          <div
-            className="logs-scroll"
-            ref={logsScrollRef}
-            onScroll={handleLogsScroll}
-          >
-            {loading ? (
-              <div className="loading">Loading trades...</div>
-            ) : tradeLogs.length === 0 ? (
-              <div className="no-logs">No trade logs available</div>
-            ) : (
-              tradeLogs.map((log, idx) => {
-                const parsed = parseTradeMessage(log.message || log);
-                return (
-                  <div key={idx} className={`log-entry ${parsed.type}`}>
-                    <span className="log-time">{formatTime(log.timestamp)}</span>
-                    <span className="log-message">{parsed.text}</span>
-                  </div>
-                );
-              })
-            )}
-            <div ref={logsEndRef} />
-          </div>
-        </div>
-      </div>
-
-      <footer className="footer">
-        <span>⚡ Dynamic Target/SL based on |ΔPred|</span>
-        <span>🔄 Auto-refresh: {autoRefresh ? 'ON' : 'OFF'}</span>
-        <span>📜 Auto-scroll: {autoScroll ? 'ON' : 'OFF'}</span>
-        <span>📡 Server: 192.168.29.2:5000</span>
-      </footer>
-    </div>
-  );
+const fmtPrice = (n) => {
+  if (!isNum(n)) return "–";
+  const d = n < 1 ? 5 : n < 100 ? 4 : 2;
+  return n.toFixed(d);
 };
 
-export default App;
+const fmtMoney = (n, signed = false) => {
+  if (!isNum(n)) return "–";
+  const abs = Math.abs(n).toLocaleString(undefined, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+  if (!signed) return `${n < 0 ? "-" : ""}$${abs}`;
+  if (n === 0) return `$${abs}`;
+  return `${n > 0 ? "+" : "-"}$${abs}`;
+};
+
+const fmtPct = (n) => {
+  if (!isNum(n)) return "–";
+  return `${n > 0 ? "+" : ""}${n.toFixed(2)}%`;
+};
+
+const tone = (n) => (!isNum(n) || n === 0 ? "flat" : n > 0 ? "gain" : "loss");
+
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+
+// ---------------------------------------------------------------
+// App (single component)
+// ---------------------------------------------------------------
+export default function App() {
+  // { [port]: { data, error, updatedAt } }
+  const [bots, setBots] = useState({});
+
+  useEffect(() => {
+    let stopped = false;
+
+    const pull = async (port) => {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+      try {
+        const res = await fetch(`http://${HOST}:${port}/fetch_balance`, {
+          signal: ctrl.signal,
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        return { port, data, error: null, updatedAt: Date.now() };
+      } catch (e) {
+        return {
+          port,
+          data: null,
+          error: e.name === "AbortError" ? "Timed out" : e.message || "Unreachable",
+        };
+      } finally {
+        clearTimeout(timer);
+      }
+    };
+
+    const tick = async () => {
+      const results = await Promise.all(PORTS.map(pull));
+      if (stopped) return;
+      setBots((prev) => {
+        const next = { ...prev };
+        results.forEach((r) => {
+          const old = prev[r.port] || {};
+          next[r.port] = r.data
+            ? { data: r.data, error: null, updatedAt: r.updatedAt }
+            : // keep the last good data on screen, but flag it as offline
+              { data: old.data || null, error: r.error, updatedAt: old.updatedAt };
+        });
+        return next;
+      });
+    };
+
+    tick();
+    const id = setInterval(tick, POLL_MS);
+    return () => {
+      stopped = true;
+      clearInterval(id);
+    };
+  }, []);
+
+  // ---- totals across every bot that has reported at least once ----
+  const reporting = PORTS.map((p) => bots[p]?.data).filter(Boolean);
+  const sum = (key) => reporting.reduce((a, d) => a + (isNum(d[key]) ? d[key] : 0), 0);
+  const totalCapital = sum("initial_capital");
+  const totalEquity = sum("current_balance");
+  const totalPnl = sum("total_pnl");
+  const livePnl = sum("current_pnl");
+  const openCount = reporting.filter((d) => d.position).length;
+  const onlineCount = PORTS.filter((p) => bots[p]?.data && !bots[p]?.error).length;
+  const totalPct = totalCapital ? (totalPnl / totalCapital) * 100 : null;
+
+  return (
+    <div className="desk">
+      <header className="desk-head">
+        <div>
+          <h1>Bot monitor</h1>
+          <p className="muted">
+            {onlineCount} of {PORTS.length} bots online · updates every second
+          </p>
+        </div>
+
+        <dl className="totals">
+          <div>
+            <dt>Combined balance</dt>
+            <dd>{reporting.length ? fmtMoney(totalEquity) : "–"}</dd>
+          </div>
+          <div>
+            <dt>Total P&amp;L</dt>
+            <dd className={tone(totalPnl)}>
+              {reporting.length ? fmtMoney(totalPnl, true) : "–"}
+              <small>{fmtPct(totalPct)}</small>
+            </dd>
+          </div>
+          <div>
+            <dt>Live P&amp;L</dt>
+            <dd className={tone(livePnl)}>
+              {reporting.length ? fmtMoney(livePnl, true) : "–"}
+            </dd>
+          </div>
+          <div>
+            <dt>Open positions</dt>
+            <dd>{openCount}</dd>
+          </div>
+        </dl>
+      </header>
+
+      <main className="bots">
+        {PORTS.map((port) => {
+          const slot = bots[port];
+          const d = slot?.data;
+          const offline = !slot || !!slot.error;
+          const pos = d?.position;
+          const alert = d?.alert;
+
+          // ---- price ladder geometry (only when a position is open) ----
+          let ladder = null;
+          if (pos && isNum(pos.sl_price) && isNum(pos.target_price)) {
+            const lo = Math.min(pos.sl_price, pos.target_price);
+            const hi = Math.max(pos.sl_price, pos.target_price);
+            const span = hi - lo || 1;
+            const at = (v) => clamp(((v - lo) / span) * 100, 0, 100);
+            const isLong = pos.type === "long";
+            ladder = {
+              entry: at(pos.entry_price),
+              last: isNum(pos.last_price) ? clamp(at(pos.last_price), 1.5, 98.5) : null,
+              left: isLong
+                ? { name: "Stop loss", kind: "loss", price: pos.sl_price }
+                : { name: "Target", kind: "gain", price: pos.target_price },
+              right: isLong
+                ? { name: "Target", kind: "gain", price: pos.target_price }
+                : { name: "Stop loss", kind: "loss", price: pos.sl_price },
+            };
+          }
+
+          return (
+            <section
+              key={port}
+              className={`bot ${offline ? "is-offline" : ""}`}
+              aria-label={`Bot on port ${port}`}
+            >
+              {/* ---------- header ---------- */}
+              <div className="bot-head">
+                <div className="bot-title">
+                  <span className={`dot ${offline ? "off" : d?.ws_connected ? "on" : "warn"}`} />
+                  <h2>{d?.pair || `Bot :${port}`}</h2>
+                  {d?.timeframe && <span className="chip">{d.timeframe}</span>}
+                  {d && (
+                    <span className="chip">{d.paper_trading ? "Paper" : "Live money"}</span>
+                  )}
+                </div>
+                <div className="bot-price">
+                  <span className="muted">Last price</span>
+                  <strong>{fmtPrice(d?.last_price)}</strong>
+                </div>
+              </div>
+
+              {offline && (
+                <p className="banner">
+                  {d
+                    ? `Connection lost (${slot.error}). Showing the last data received.`
+                    : `Can't reach port ${port}${slot?.error ? ` (${slot.error})` : ""}. Start the bot and check its port.`}
+                </p>
+              )}
+              {!offline && d && !d.ws_connected && (
+                <p className="banner warn">Bot is running but its price feed is disconnected.</p>
+              )}
+
+              {d && (
+                <>
+                  {/* ---------- balances & P&L ---------- */}
+                  <div className="figures">
+                    <div className="fig">
+                      <span className="label">Current balance</span>
+                      <span className="value">{fmtMoney(d.current_balance)}</span>
+                    </div>
+                    <div className="fig">
+                      <span className="label">Balance till now</span>
+                      <span className="value">{fmtMoney(d.balance_till_now)}</span>
+                    </div>
+                    <div className="fig">
+                      <span className="label">Current P&amp;L</span>
+                      <span className={`value ${tone(d.current_pnl)}`}>
+                        {fmtMoney(d.current_pnl, true)}
+                      </span>
+                    </div>
+                    <div className="fig">
+                      <span className="label">P&amp;L till now</span>
+                      <span className={`value ${tone(d.pnl_till_now)}`}>
+                        {fmtMoney(d.pnl_till_now, true)}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="total-row">
+                    <span className="label">Total P&amp;L</span>
+                    <span className={`value ${tone(d.total_pnl)}`}>
+                      {fmtMoney(d.total_pnl, true)} <small>{fmtPct(d.total_pnl_pct)}</small>
+                    </span>
+                    <span className="muted">of {fmtMoney(d.initial_capital)} starting capital</span>
+                  </div>
+
+                  {/* ---------- position ---------- */}
+                  <div className="position">
+                    {pos ? (
+                      <>
+                        <div className="position-head">
+                          <span className={`side ${pos.type}`}>
+                            {pos.type === "long" ? "Long" : "Short"}
+                          </span>
+                          <span className={`live ${tone(pos.live_pnl)}`}>
+                            {fmtMoney(pos.live_pnl, true)}
+                            <small>{fmtPct(pos.live_pnl_pct)}</small>
+                          </span>
+                        </div>
+
+                        {ladder && (
+                          <div className="ladder" aria-label="Price between stop loss and target">
+                            <div className="track">
+                              <span
+                                className={`zone ${ladder.left.kind}`}
+                                style={{ left: 0, width: `${ladder.entry}%` }}
+                              />
+                              <span
+                                className={`zone ${ladder.right.kind}`}
+                                style={{ left: `${ladder.entry}%`, right: 0 }}
+                              />
+                              <span className="entry-tick" style={{ left: `${ladder.entry}%` }} />
+                              {ladder.last !== null && (
+                                <span
+                                  className={`last-pin ${tone(pos.live_pnl)}`}
+                                  style={{ left: `${ladder.last}%` }}
+                                />
+                              )}
+                            </div>
+                            <div className="ladder-labels">
+                              <span className="end start">
+                                <em>{ladder.left.name}</em>
+                                {fmtPrice(ladder.left.price)}
+                              </span>
+                              <span className="mid" style={{ left: `${ladder.entry}%` }}>
+                                <em>Entry</em>
+                                {fmtPrice(pos.entry_price)}
+                              </span>
+                              <span className="end finish">
+                                <em>{ladder.right.name}</em>
+                                {fmtPrice(ladder.right.price)}
+                              </span>
+                            </div>
+                          </div>
+                        )}
+
+                        <dl className="details">
+                          <div>
+                            <dt>Quantity</dt>
+                            <dd>{pos.qty}</dd>
+                          </div>
+                          <div>
+                            <dt>Capital used</dt>
+                            <dd>{fmtMoney(pos.capital_used)}</dd>
+                          </div>
+                          <div>
+                            <dt>Max loss</dt>
+                            <dd className="loss">{fmtMoney(-Math.abs(pos.max_loss), true)}</dd>
+                          </div>
+                          <div>
+                            <dt>Max profit</dt>
+                            <dd className="gain">{fmtMoney(Math.abs(pos.max_profit), true)}</dd>
+                          </div>
+                          <div className="wide">
+                            <dt>Opened</dt>
+                            <dd>{pos.entry_time}</dd>
+                          </div>
+                        </dl>
+                      </>
+                    ) : (
+                      <div className="no-position">
+                        <strong>No open position</strong>
+                        {alert ? (
+                          <p>
+                            Waiting for a {alert.type} breakout: price must go{" "}
+                            {alert.type === "bullish" ? "above" : "below"}{" "}
+                            <b>{fmtPrice(alert.entry_trigger)}</b> before this candle closes.
+                          </p>
+                        ) : (
+                          <p>No alert candle yet. The bot is watching for the next setup.</p>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* ---------- stats ---------- */}
+                  <dl className="stats">
+                    <div>
+                      <dt>Trades</dt>
+                      <dd>{d.stats?.total_trades ?? 0}</dd>
+                    </div>
+                    <div>
+                      <dt>Wins</dt>
+                      <dd className="gain">{d.stats?.wins ?? 0}</dd>
+                    </div>
+                    <div>
+                      <dt>Losses</dt>
+                      <dd className="loss">{d.stats?.losses ?? 0}</dd>
+                    </div>
+                    <div>
+                      <dt>Win rate</dt>
+                      <dd>{isNum(d.stats?.win_rate) ? `${d.stats.win_rate.toFixed(0)}%` : "–"}</dd>
+                    </div>
+                  </dl>
+
+                  <p className="foot muted">
+                    Port {port} · started {d.started_at} · server time {d.server_time}
+                  </p>
+                </>
+              )}
+            </section>
+          );
+        })}
+      </main>
+    </div>
+  );
+}
