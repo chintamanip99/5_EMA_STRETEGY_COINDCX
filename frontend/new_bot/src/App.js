@@ -6,7 +6,7 @@ import "./App.css";
 // Uses the hostname you opened the dashboard on, so it also works
 // when the bots run on another machine on your network.
 // ---------------------------------------------------------------
-const HOST = "192.168.29.127";
+const HOST = "3.27.47.185";
 const PORTS = [5001, 5002, 5003];
 const POLL_MS = 1000;
 const TIMEOUT_MS = 2500;
