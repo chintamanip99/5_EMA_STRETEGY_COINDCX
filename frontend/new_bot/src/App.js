@@ -368,7 +368,7 @@ import "./App.css";
 // Change any link here without affecting the others.
 // ---------------------------------------------------------------
 const BOT_URLS = {
-  5001: "https://gathering-extremely-first-tanks.trycloudflare.com/fetch_balance",
+  5001: "https://perch-obstinate-fanning.ngrok-free.dev/fetch_balance",
   5002: "https://your-5002-link.trycloudflare.com/fetch_balance",
   5003: "https://your-5003-link.trycloudflare.com/fetch_balance",
 };
