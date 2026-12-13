@@ -369,7 +369,7 @@ import "./App.css";
 // ---------------------------------------------------------------
 const BOT_URLS = {
   5001: "https://perch-obstinate-fanning.ngrok-free.dev/fetch_balance",
-  5002: "https://your-5002-link.trycloudflare.com/fetch_balance",
+  5002: "http://13.211.143.91:5002/fetch_balance",
   5003: "https://your-5003-link.trycloudflare.com/fetch_balance",
 };
 const PORTS = [5001, 5002, 5003];
