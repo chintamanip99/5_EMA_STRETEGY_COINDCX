@@ -373,8 +373,8 @@ const BOT_URLS = {
   5003: "https://your-5003-link.trycloudflare.com/fetch_balance",
 };
 const PORTS = [5001, 5002, 5003];
-const POLL_MS = 1000;
-const TIMEOUT_MS = 2500;
+const POLL_MS = 10000;
+const TIMEOUT_MS = 8000;
 
 // ---------------------------------------------------------------
 // Formatting helpers
@@ -423,6 +423,7 @@ export default function App() {
       try {
         const res = await fetch(BOT_URLS[port], {
           signal: ctrl.signal,
+          headers: { "ngrok-skip-browser-warning": "true" },
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
@@ -479,7 +480,7 @@ export default function App() {
         <div>
           <h1>Bot monitor</h1>
           <p className="muted">
-            {onlineCount} of {PORTS.length} bots online · updates every second
+            {onlineCount} of {PORTS.length} bots online · updates every 10 seconds
           </p>
         </div>
 
