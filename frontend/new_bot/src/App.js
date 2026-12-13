@@ -359,7 +359,6 @@
 //     </div>
 //   );
 // }
-
 import { useEffect, useState } from "react";
 import "./App.css";
 
@@ -387,15 +386,19 @@ const fmtPrice = (n) => {
   return n.toFixed(d);
 };
 
-const fmtMoney = (n, signed = false) => {
+// Pair ending in INR -> ₹, anything else (USDT) -> $
+const currencyOf = (pair) =>
+  /INR([._-]?(P|PERP))?$/i.test(String(pair || "").trim()) ? "₹" : "$";
+
+const fmtMoney = (n, cur, signed = false) => {
   if (!isNum(n)) return "–";
-  const abs = Math.abs(n).toLocaleString(undefined, {
+  // ₹ uses Indian digit grouping (1,00,000.00), $ uses 100,000.00
+  const abs = Math.abs(n).toLocaleString(cur === "₹" ? "en-IN" : "en-US", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
-  if (!signed) return `${n < 0 ? "-" : ""}$${abs}`;
-  if (n === 0) return `$${abs}`;
-  return `${n > 0 ? "+" : "-"}$${abs}`;
+  const sign = n < 0 ? "-" : signed && n > 0 ? "+" : "";
+  return `${sign}${cur}${abs}`;
 };
 
 const fmtPct = (n) => {
@@ -465,14 +468,26 @@ export default function App() {
 
   // ---- totals across every bot that has reported at least once ----
   const reporting = PORTS.map((p) => bots[p]?.data).filter(Boolean);
-  const sum = (key) => reporting.reduce((a, d) => a + (isNum(d[key]) ? d[key] : 0), 0);
-  const totalCapital = sum("initial_capital");
-  const totalEquity = sum("current_balance");
-  const totalPnl = sum("total_pnl");
-  const livePnl = sum("current_pnl");
   const openCount = reporting.filter((d) => d.position).length;
   const onlineCount = PORTS.filter((p) => bots[p]?.data && !bots[p]?.error).length;
-  const totalPct = totalCapital ? (totalPnl / totalCapital) * 100 : null;
+
+  // ₹ and $ are never added together: one set of totals per currency
+  const totals = ["$", "₹"]
+    .map((cur) => {
+      const list = reporting.filter((d) => currencyOf(d.pair) === cur);
+      const sum = (key) => list.reduce((a, d) => a + (isNum(d[key]) ? d[key] : 0), 0);
+      const capital = sum("initial_capital");
+      const pnl = sum("total_pnl");
+      return {
+        cur,
+        count: list.length,
+        equity: sum("current_balance"),
+        pnl,
+        live: sum("current_pnl"),
+        pct: capital ? (pnl / capital) * 100 : null,
+      };
+    })
+    .filter((t) => t.count);
 
   return (
     <div className="desk">
@@ -487,19 +502,39 @@ export default function App() {
         <dl className="totals">
           <div>
             <dt>Combined balance</dt>
-            <dd>{reporting.length ? fmtMoney(totalEquity) : "–"}</dd>
+            <dd>
+              {totals.length
+                ? totals.map((t) => (
+                    <span key={t.cur} style={{ display: "block" }}>
+                      {fmtMoney(t.equity, t.cur)}
+                    </span>
+                  ))
+                : "–"}
+            </dd>
           </div>
           <div>
             <dt>Total P&amp;L</dt>
-            <dd className={tone(totalPnl)}>
-              {reporting.length ? fmtMoney(totalPnl, true) : "–"}
-              <small>{fmtPct(totalPct)}</small>
+            <dd>
+              {totals.length
+                ? totals.map((t) => (
+                    <span key={t.cur} className={tone(t.pnl)} style={{ display: "block" }}>
+                      {fmtMoney(t.pnl, t.cur, true)}
+                      <small>{fmtPct(t.pct)}</small>
+                    </span>
+                  ))
+                : "–"}
             </dd>
           </div>
           <div>
             <dt>Live P&amp;L</dt>
-            <dd className={tone(livePnl)}>
-              {reporting.length ? fmtMoney(livePnl, true) : "–"}
+            <dd>
+              {totals.length
+                ? totals.map((t) => (
+                    <span key={t.cur} className={tone(t.live)} style={{ display: "block" }}>
+                      {fmtMoney(t.live, t.cur, true)}
+                    </span>
+                  ))
+                : "–"}
             </dd>
           </div>
           <div>
@@ -516,6 +551,7 @@ export default function App() {
           const offline = !slot || !!slot.error;
           const pos = d?.position;
           const alert = d?.alert;
+          const cur = currencyOf(d?.pair);
 
           // ---- price ladder geometry (only when a position is open) ----
           let ladder = null;
@@ -576,22 +612,22 @@ export default function App() {
                   <div className="figures">
                     <div className="fig">
                       <span className="label">Current balance</span>
-                      <span className="value">{fmtMoney(d.current_balance)}</span>
+                      <span className="value">{fmtMoney(d.current_balance, cur)}</span>
                     </div>
                     <div className="fig">
                       <span className="label">Balance till now</span>
-                      <span className="value">{fmtMoney(d.balance_till_now)}</span>
+                      <span className="value">{fmtMoney(d.balance_till_now, cur)}</span>
                     </div>
                     <div className="fig">
                       <span className="label">Current P&amp;L</span>
                       <span className={`value ${tone(d.current_pnl)}`}>
-                        {fmtMoney(d.current_pnl, true)}
+                        {fmtMoney(d.current_pnl, cur, true)}
                       </span>
                     </div>
                     <div className="fig">
                       <span className="label">P&amp;L till now</span>
                       <span className={`value ${tone(d.pnl_till_now)}`}>
-                        {fmtMoney(d.pnl_till_now, true)}
+                        {fmtMoney(d.pnl_till_now, cur, true)}
                       </span>
                     </div>
                   </div>
@@ -599,9 +635,9 @@ export default function App() {
                   <div className="total-row">
                     <span className="label">Total P&amp;L</span>
                     <span className={`value ${tone(d.total_pnl)}`}>
-                      {fmtMoney(d.total_pnl, true)} <small>{fmtPct(d.total_pnl_pct)}</small>
+                      {fmtMoney(d.total_pnl, cur, true)} <small>{fmtPct(d.total_pnl_pct)}</small>
                     </span>
-                    <span className="muted">of {fmtMoney(d.initial_capital)} starting capital</span>
+                    <span className="muted">of {fmtMoney(d.initial_capital, cur)} starting capital</span>
                   </div>
 
                   {/* ---------- position ---------- */}
@@ -613,7 +649,7 @@ export default function App() {
                             {pos.type === "long" ? "Long" : "Short"}
                           </span>
                           <span className={`live ${tone(pos.live_pnl)}`}>
-                            {fmtMoney(pos.live_pnl, true)}
+                            {fmtMoney(pos.live_pnl, cur, true)}
                             <small>{fmtPct(pos.live_pnl_pct)}</small>
                           </span>
                         </div>
@@ -661,15 +697,15 @@ export default function App() {
                           </div>
                           <div>
                             <dt>Capital used</dt>
-                            <dd>{fmtMoney(pos.capital_used)}</dd>
+                            <dd>{fmtMoney(pos.capital_used, cur)}</dd>
                           </div>
                           <div>
                             <dt>Max loss</dt>
-                            <dd className="loss">{fmtMoney(-Math.abs(pos.max_loss), true)}</dd>
+                            <dd className="loss">{fmtMoney(-Math.abs(pos.max_loss), cur, true)}</dd>
                           </div>
                           <div>
                             <dt>Max profit</dt>
-                            <dd className="gain">{fmtMoney(Math.abs(pos.max_profit), true)}</dd>
+                            <dd className="gain">{fmtMoney(Math.abs(pos.max_profit), cur, true)}</dd>
                           </div>
                           <div className="wide">
                             <dt>Opened</dt>
