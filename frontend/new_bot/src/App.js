@@ -369,7 +369,7 @@ import "./App.css";
 const BOT_URLS = {
   5001: "https://perch-obstinate-fanning.ngrok-free.dev/fetch_balance",
   5002: "https://alaska-patrick-stadium-minus.trycloudflare.com/fetch_balance",
-  5003: "http://192.168.29.127:5003/fetch_balance",
+  5003: "https://impact-tube-becomes-education.trycloudflare.com/fetch_balance",
 };
 const PORTS = [5001, 5002, 5003];
 const POLL_MS = 10000;
